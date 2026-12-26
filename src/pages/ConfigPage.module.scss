@@ -24,45 +24,43 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  width: min(100%, 360px);
+  width: min(100%, 420px);
 }
 
 .pageTitle {
-  font-size: 28px;
-  font-weight: 700;
   color: var(--text-primary);
+  font-size: clamp(34px, 5vw, 50px);
+  font-weight: 680;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
   margin: 0;
 }
 
 .tabBar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-primary) 72%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .tabItem {
   @include button-reset;
   min-height: 38px;
-  padding: 0 12px;
-  border-radius: 6px;
-  border: 1px solid transparent;
+  padding-inline: 10px;
+  border-bottom: 2px solid transparent;
   color: var(--text-secondary);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 620;
   line-height: 1.25;
-  white-space: nowrap;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease;
 
   &:hover:not(:disabled) {
     color: var(--text-primary);
-    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
   }
 
   &:disabled {
@@ -72,9 +70,8 @@
 }
 
 .tabActive {
-  color: var(--bg-primary);
-  background: var(--text-primary);
-  border-color: var(--text-primary);
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
 }
 
 .workspaceShell {
@@ -103,10 +100,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
-  padding: 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-primary) 76%, transparent);
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--border-color);
 
   @include mobile {
     grid-template-columns: minmax(0, 1fr);
@@ -206,8 +201,7 @@
   width: 100%;
   flex: 0 0 auto;
   height: clamp(500px, 70vh, 1040px);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-block: 1px solid var(--border-color);
   overflow: hidden;
   background: var(--bg-primary);
 

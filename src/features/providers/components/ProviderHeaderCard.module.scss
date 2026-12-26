@@ -14,6 +14,7 @@
 
   @media (min-width: 1024px) {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
   }
@@ -28,15 +29,18 @@
 
 .title {
   margin: 0;
-  font-size: 30px;
-  font-weight: 700;
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 680;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
   color: var(--text-primary);
 }
 
 .subtitle {
   margin: 0;
-  font-size: 14px;
-  color: var(--muted-foreground);
+  font-size: 13px;
+  color: var(--text-secondary);
   line-height: 1.5;
 }
 
@@ -55,13 +59,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  min-height: 36px;
   padding: 0 14px;
   border-radius: var(--radius-md);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color $transition-fast, border-color $transition-fast,
+  transition:
+    background-color $transition-fast,
+    border-color $transition-fast,
     color $transition-fast;
   border: 1px solid transparent;
   background: transparent;
@@ -89,15 +95,15 @@
 }
 
 .btnPrimary {
-  background: var(--primary-color);
+  background: var(--primary-solid);
   color: var(--primary-contrast);
 
   &:hover:not(:disabled) {
-    background: var(--primary-hover);
+    background: var(--primary-solid-hover);
   }
 
   &:active:not(:disabled) {
-    background: var(--primary-active);
+    background: var(--primary-solid-hover);
   }
 }
 
@@ -105,17 +111,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  padding-block: 4px 14px;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: 3px 8px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  background: var(--muted-bg);
-  color: var(--muted-foreground);
+  border: 1px solid transparent;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
 }

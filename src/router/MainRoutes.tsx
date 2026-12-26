@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Navigate, useRoutes, type Location } from 'react-router-dom';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ProvidersWorkbenchPage } from '@/features/providers/ProvidersWorkbenchPage';
@@ -28,6 +29,6 @@ const mainRoutes = [
   { path: '*', element: <Navigate to="/" replace /> },
 ];
 
-export function MainRoutes({ location }: { location?: Location }) {
+export const MainRoutes = memo(function MainRoutes({ location }: { location?: Location }) {
   return useRoutes(mainRoutes, location);
-}
+});

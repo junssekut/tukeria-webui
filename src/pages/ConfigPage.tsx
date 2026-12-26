@@ -531,6 +531,7 @@ export function ConfigPage() {
             <button
               type="button"
               className={`${styles.tabItem} ${activeTab === 'visual' ? styles.tabActive : ''}`}
+              aria-pressed={activeTab === 'visual'}
               onClick={() => handleTabChange('visual')}
               disabled={saving || loading}
             >
@@ -539,6 +540,7 @@ export function ConfigPage() {
             <button
               type="button"
               className={`${styles.tabItem} ${activeTab === 'source' ? styles.tabActive : ''}`}
+              aria-pressed={activeTab === 'source'}
               onClick={() => handleTabChange('source')}
               disabled={saving || loading}
             >

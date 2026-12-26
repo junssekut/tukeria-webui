@@ -7,22 +7,22 @@ import {
   useRef,
   useState,
 } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, type Location } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { PageTransition } from '@/components/common/PageTransition';
 import { MainRoutes } from '@/router/MainRoutes';
+import { useLoginTransitionStore } from '@/stores/useLoginTransitionStore';
 import {
   IconSidebarAuthFiles,
   IconSidebarConfig,
   IconSidebarDashboard,
   IconSidebarLogs,
   IconSidebarOauth,
-  IconSidebarProviders,
   IconSidebarQuota,
   IconSidebarSystem,
 } from '@/components/ui/icons';
-import { INLINE_LOGO_JPEG } from '@/assets/logoInline';
+import tukeriaLogo from '@/assets/tukeria-logo.png';
 import {
   useAuthStore,
   useConfigStore,
@@ -37,7 +37,6 @@ import type { Theme } from '@/types';
 
 const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
-  aiProviders: <IconSidebarProviders size={18} />,
   authFiles: <IconSidebarAuthFiles size={18} />,
   oauth: <IconSidebarOauth size={18} />,
   quota: <IconSidebarQuota size={18} />,
@@ -186,8 +185,8 @@ const THEME_CARDS: Array<{
     key: 'light',
     labelKey: 'theme.light',
     colors: {
-      bg: '#faf9f5',
-      card: '#f0eee8',
+      bg: '#f8f7f4',
+      card: '#fefdfb',
       border: '#e3e1db',
       text: '#2d2a26',
       textMuted: '#a29c95',
@@ -206,10 +205,106 @@ const THEME_CARDS: Array<{
   },
 ];
 
+const navGroups = [
+  {
+    id: 'operate',
+    labelKey: 'nav_groups.operate',
+    items: [
+      {
+        path: '/',
+        labelKey: 'nav.dashboard',
+        metaKey: 'nav_meta.dashboard',
+        icon: sidebarIcons.dashboard,
+      },
+    ],
+  },
+  {
+    id: 'gateway',
+    labelKey: 'nav_groups.gateway',
+    items: [
+      {
+        path: '/auth-files',
+        labelKey: 'nav.auth_files',
+        metaKey: 'nav_meta.auth_files',
+        icon: sidebarIcons.authFiles,
+      },
+      {
+        path: '/oauth',
+        labelKey: 'nav.oauth',
+        metaKey: 'nav_meta.oauth',
+        icon: sidebarIcons.oauth,
+      },
+    ],
+  },
+  {
+    id: 'observe',
+    labelKey: 'nav_groups.observe',
+    items: [
+      {
+        path: '/quota',
+        labelKey: 'nav.quota_management',
+        metaKey: 'nav_meta.quota_management',
+        icon: sidebarIcons.quota,
+      },
+      {
+        path: '/logs',
+        labelKey: 'nav.logs',
+        metaKey: 'nav_meta.logs',
+        icon: sidebarIcons.logs,
+      },
+    ],
+  },
+  {
+    id: 'control',
+    labelKey: 'nav_groups.control',
+    items: [
+      {
+        path: '/config',
+        labelKey: 'nav.config_management',
+        metaKey: 'nav_meta.config_management',
+        icon: sidebarIcons.config,
+      },
+      {
+        path: '/system',
+        labelKey: 'nav.system_info',
+        metaKey: 'nav_meta.system_info',
+        icon: sidebarIcons.system,
+      },
+    ],
+  },
+];
+const navItems = navGroups.flatMap((group) => group.items);
+const navOrder = navItems.map((item) => item.path);
+const getRouteOrder = (pathname: string) => {
+  const trimmedPath =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  const normalizedPath = trimmedPath === '/dashboard' ? '/' : trimmedPath;
+
+  const authFilesIndex = navOrder.indexOf('/auth-files');
+  if (authFilesIndex !== -1) {
+    if (normalizedPath === '/auth-files') return authFilesIndex;
+    if (normalizedPath.startsWith('/auth-files/')) {
+      if (normalizedPath.startsWith('/auth-files/oauth-excluded')) return authFilesIndex + 0.1;
+      if (normalizedPath.startsWith('/auth-files/oauth-model-alias')) return authFilesIndex + 0.2;
+      return authFilesIndex + 0.05;
+    }
+  }
+
+  const exactIndex = navOrder.indexOf(normalizedPath);
+  if (exactIndex !== -1) return exactIndex;
+  const nestedIndex = navOrder.findIndex(
+    (path) => path !== '/' && normalizedPath.startsWith(`${path}/`)
+  );
+  return nestedIndex === -1 ? null : nestedIndex;
+};
+
+const renderMainRoutes = (location: Location) => <MainRoutes location={location} />;
+
 export function MainLayout() {
   const { t } = useTranslation();
   const { showNotification } = useNotificationStore();
   const location = useLocation();
+  const arrivingFromLogin = useLoginTransitionStore((state) => state.phase === 'revealing');
 
   const logout = useAuthStore((state) => state.logout);
 
@@ -229,9 +324,8 @@ export function MainLayout() {
   const languageMenuRef = useRef<HTMLDivElement | null>(null);
   const themeMenuRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const fullBrandName = 'CLI Proxy API Management Center';
-  const abbrBrandName = t('title.abbr');
   const isLogsPage = location.pathname.startsWith('/logs');
   const showSidebarLabels = !sidebarCollapsed || sidebarOpen;
 
@@ -383,119 +477,6 @@ export function MainLayout() {
     });
   }, [fetchConfig]);
 
-  const navGroups = [
-    {
-      id: 'operate',
-      labelKey: 'nav_groups.operate',
-      items: [
-        {
-          path: '/',
-          labelKey: 'nav.dashboard',
-          metaKey: 'nav_meta.dashboard',
-          icon: sidebarIcons.dashboard,
-        },
-      ],
-    },
-    {
-      id: 'gateway',
-      labelKey: 'nav_groups.gateway',
-      items: [
-        {
-          path: '/ai-providers',
-          labelKey: 'nav.ai_providers',
-          metaKey: 'nav_meta.ai_providers',
-          icon: sidebarIcons.aiProviders,
-        },
-        {
-          path: '/auth-files',
-          labelKey: 'nav.auth_files',
-          metaKey: 'nav_meta.auth_files',
-          icon: sidebarIcons.authFiles,
-        },
-        {
-          path: '/oauth',
-          labelKey: 'nav.oauth',
-          metaKey: 'nav_meta.oauth',
-          icon: sidebarIcons.oauth,
-        },
-      ],
-    },
-    {
-      id: 'observe',
-      labelKey: 'nav_groups.observe',
-      items: [
-        {
-          path: '/quota',
-          labelKey: 'nav.quota_management',
-          metaKey: 'nav_meta.quota_management',
-          icon: sidebarIcons.quota,
-        },
-        {
-          path: '/logs',
-          labelKey: 'nav.logs',
-          metaKey: 'nav_meta.logs',
-          icon: sidebarIcons.logs,
-        },
-      ],
-    },
-    {
-      id: 'control',
-      labelKey: 'nav_groups.control',
-      items: [
-        {
-          path: '/config',
-          labelKey: 'nav.config_management',
-          metaKey: 'nav_meta.config_management',
-          icon: sidebarIcons.config,
-        },
-        {
-          path: '/system',
-          labelKey: 'nav.system_info',
-          metaKey: 'nav_meta.system_info',
-          icon: sidebarIcons.system,
-        },
-      ],
-    },
-  ];
-  const navItems = navGroups.flatMap((group) => group.items);
-  const navOrder = navItems.map((item) => item.path);
-  const getRouteOrder = (pathname: string) => {
-    const trimmedPath =
-      pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
-    const normalizedPath = trimmedPath === '/dashboard' ? '/' : trimmedPath;
-
-    const aiProvidersIndex = navOrder.indexOf('/ai-providers');
-    if (aiProvidersIndex !== -1) {
-      if (normalizedPath === '/ai-providers') return aiProvidersIndex;
-      if (normalizedPath.startsWith('/ai-providers/')) {
-        if (normalizedPath.startsWith('/ai-providers/gemini')) return aiProvidersIndex + 0.1;
-        if (normalizedPath.startsWith('/ai-providers/codex')) return aiProvidersIndex + 0.2;
-        if (normalizedPath.startsWith('/ai-providers/claude')) return aiProvidersIndex + 0.3;
-        if (normalizedPath.startsWith('/ai-providers/vertex')) return aiProvidersIndex + 0.4;
-        if (normalizedPath.startsWith('/ai-providers/ampcode')) return aiProvidersIndex + 0.5;
-        if (normalizedPath.startsWith('/ai-providers/openai')) return aiProvidersIndex + 0.6;
-        return aiProvidersIndex + 0.05;
-      }
-    }
-
-    const authFilesIndex = navOrder.indexOf('/auth-files');
-    if (authFilesIndex !== -1) {
-      if (normalizedPath === '/auth-files') return authFilesIndex;
-      if (normalizedPath.startsWith('/auth-files/')) {
-        if (normalizedPath.startsWith('/auth-files/oauth-excluded')) return authFilesIndex + 0.1;
-        if (normalizedPath.startsWith('/auth-files/oauth-model-alias')) return authFilesIndex + 0.2;
-        return authFilesIndex + 0.05;
-      }
-    }
-
-    const exactIndex = navOrder.indexOf(normalizedPath);
-    if (exactIndex !== -1) return exactIndex;
-    const nestedIndex = navOrder.findIndex(
-      (path) => path !== '/' && normalizedPath.startsWith(`${path}/`)
-    );
-    return nestedIndex === -1 ? null : nestedIndex;
-  };
-
   const getTransitionVariant = useCallback((fromPathname: string, toPathname: string) => {
     const normalize = (pathname: string) => {
       const trimmed =
@@ -533,19 +514,50 @@ export function MainLayout() {
     }
     showNotification(t('notification.data_refreshed'), 'success');
   };
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setSidebarOpen(false);
+      mobileMenuRef.current?.querySelector('button')?.focus();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [sidebarOpen]);
+
   const mobileSidebarToggleLabel = sidebarOpen
     ? t('sidebar.toggle_collapse', { defaultValue: 'Close navigation' })
     : t('sidebar.toggle_expand', { defaultValue: 'Open navigation' });
 
   return (
-    <div className={`app-shell ${sidebarCollapsed ? 'sidebar-is-collapsed' : ''}`}>
-      <div className="top-gradient-blur" aria-hidden="true" />
-
+    <div className={`app-shell${arrivingFromLogin ? ' app-shell--arriving' : ''}`}>
       <header className="main-header" ref={headerRef}>
+        <div className="mobile-sidebar-actions" ref={mobileMenuRef}>
+          <Button
+            className="mobile-menu-btn"
+            variant="ghost"
+            size="sm"
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            title={mobileSidebarToggleLabel}
+            aria-label={mobileSidebarToggleLabel}
+            aria-controls="main-navigation"
+            aria-expanded={sidebarOpen}
+          >
+            {sidebarOpen ? headerIcons.close : headerIcons.menu}
+          </Button>
+        </div>
+
+        <Link to="/" className="shell-brand" onClick={() => setSidebarOpen(false)}>
+          <img src={tukeriaLogo} alt="" />
+          <span>Tukeria</span>
+        </Link>
+
         <button
           type="button"
-          className="sidebar-toggle-floating"
+          className="sidebar-toggle"
           onClick={() => setSidebarCollapsed((prev) => !prev)}
+          aria-controls="main-navigation"
+          aria-expanded={!sidebarCollapsed}
           title={
             sidebarCollapsed
               ? t('sidebar.expand', { defaultValue: '展开' })
@@ -560,25 +572,13 @@ export function MainLayout() {
           {sidebarCollapsed ? headerIcons.chevronRight : headerIcons.chevronLeft}
         </button>
 
-        <div className="mobile-sidebar-actions">
-          <Button
-            className="mobile-menu-btn"
-            variant="ghost"
-            size="sm"
-            onClick={() => setSidebarOpen((prev) => !prev)}
-            title={mobileSidebarToggleLabel}
-            aria-label={mobileSidebarToggleLabel}
-          >
-            {sidebarOpen ? headerIcons.close : headerIcons.menu}
-          </Button>
-        </div>
-
-        <div className="header-actions floating-actions">
+        <div className="header-actions">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleRefreshAll}
             title={t('header.refresh_all')}
+            aria-label={t('header.refresh_all')}
           >
             {headerIcons.refresh}
           </Button>
@@ -689,7 +689,13 @@ export function MainLayout() {
               </div>
             )}
           </div>
-          <Button variant="ghost" size="sm" onClick={logout} title={t('header.logout')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={logout}
+            title={t('header.logout')}
+            aria-label={t('header.logout')}
+          >
             {headerIcons.logout}
           </Button>
         </div>
@@ -708,17 +714,14 @@ export function MainLayout() {
         <aside
           className={`sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
         >
-          <div className="sidebar-brand" title={fullBrandName}>
-            <img src={INLINE_LOGO_JPEG} alt="CPAMC logo" className="sidebar-brand-logo" />
-            {showSidebarLabels && <span className="sidebar-brand-title">{abbrBrandName}</span>}
-          </div>
-
-          <div className="nav-section">
+          <nav className="nav-section" id="main-navigation">
             {navGroups.map((group, idx) => (
               <div className="nav-group" key={group.id}>
-                {showSidebarLabels
-                  ? <div className="nav-group-label">{t(group.labelKey)}</div>
-                  : idx > 0 && <div className="nav-group-divider" aria-hidden="true" />}
+                {showSidebarLabels ? (
+                  <div className="nav-group-label">{t(group.labelKey)}</div>
+                ) : (
+                  idx > 0 && <div className="nav-group-divider" aria-hidden="true" />
+                )}
                 {group.items.map((item) => {
                   const itemLabel = t(item.labelKey);
                   return (
@@ -727,13 +730,13 @@ export function MainLayout() {
                       to={item.path}
                       className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                       onClick={() => setSidebarOpen(false)}
-                      title={showSidebarLabels ? undefined : itemLabel}
+                      title={showSidebarLabels ? t(item.metaKey) : itemLabel}
+                      aria-label={itemLabel}
                     >
                       <span className="nav-icon">{item.icon}</span>
                       {showSidebarLabels && (
                         <span className="nav-text">
                           <span className="nav-label">{itemLabel}</span>
-                          <span className="nav-meta">{t(item.metaKey)}</span>
                         </span>
                       )}
                     </NavLink>
@@ -741,13 +744,13 @@ export function MainLayout() {
                 })}
               </div>
             ))}
-          </div>
+          </nav>
         </aside>
 
         <div className={`content${isLogsPage ? ' content-logs' : ''}`} ref={contentRef}>
           <main className={`main-content${isLogsPage ? ' main-content-logs' : ''}`}>
             <PageTransition
-              render={(location) => <MainRoutes location={location} />}
+              render={renderMainRoutes}
               getRouteOrder={getRouteOrder}
               getTransitionVariant={getTransitionVariant}
               scrollContainerRef={contentRef}

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -76,7 +75,9 @@ export function AuthFilesOAuthModelAliasEditPage() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [modelAliasUnsupported, setModelAliasUnsupported] = useState(false);
 
-  const [mappings, setMappings] = useState<OAuthModelMappingFormEntry[]>([buildEmptyMappingEntry()]);
+  const [mappings, setMappings] = useState<OAuthModelMappingFormEntry[]>([
+    buildEmptyMappingEntry(),
+  ]);
   const [modelsList, setModelsList] = useState<AuthFileModelItem[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState<'unsupported' | null>(null);
@@ -358,15 +359,15 @@ export function AuthFilesOAuthModelAliasEditPage() {
       loadingLabel={t('common.loading')}
     >
       {modelAliasUnsupported ? (
-        <Card>
+        <section className={styles.settingsSectionSurface}>
           <EmptyState
             title={t('oauth_model_alias.upgrade_required_title')}
             description={t('oauth_model_alias.upgrade_required_desc')}
           />
-        </Card>
+        </section>
       ) : (
         <>
-          <Card className={styles.settingsCard}>
+          <section className={styles.settingsSectionSurface}>
             <div className={styles.settingsHeader}>
               <div className={styles.settingsHeaderTitle}>
                 <IconInfo size={16} />
@@ -378,7 +379,9 @@ export function AuthFilesOAuthModelAliasEditPage() {
             <div className={styles.settingsSection}>
               <div className={styles.settingsRow}>
                 <div className={styles.settingsInfo}>
-                  <div className={styles.settingsLabel}>{t('oauth_model_alias.provider_label')}</div>
+                  <div className={styles.settingsLabel}>
+                    {t('oauth_model_alias.provider_label')}
+                  </div>
                   <div className={styles.settingsDesc}>{t('oauth_model_alias.provider_hint')}</div>
                 </div>
                 <div className={styles.settingsControl}>
@@ -413,9 +416,9 @@ export function AuthFilesOAuthModelAliasEditPage() {
                 </div>
               )}
             </div>
-          </Card>
+          </section>
 
-          <Card className={styles.settingsCard}>
+          <section className={styles.settingsSectionSurface}>
             <div className={styles.mappingsHeader}>
               <div className={styles.mappingsTitle}>{t('oauth_model_alias.alias_label')}</div>
               <Button
@@ -475,7 +478,7 @@ export function AuthFilesOAuthModelAliasEditPage() {
                 </div>
               ))}
             </div>
-          </Card>
+          </section>
         </>
       )}
     </SecondaryScreenShell>

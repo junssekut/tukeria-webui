@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
@@ -313,15 +312,15 @@ export function AuthFilesOAuthExcludedEditPage() {
       loadingLabel={t('common.loading')}
     >
       {excludedUnsupported ? (
-        <Card>
+        <section className={styles.settingsSectionSurface}>
           <EmptyState
             title={t('oauth_excluded.upgrade_required_title')}
             description={t('oauth_excluded.upgrade_required_desc')}
           />
-        </Card>
+        </section>
       ) : (
         <>
-          <Card className={styles.settingsCard}>
+          <section className={styles.settingsSectionSurface}>
             <div className={styles.settingsHeader}>
               <div className={styles.settingsHeaderTitle}>
                 <IconInfo size={16} />
@@ -368,9 +367,9 @@ export function AuthFilesOAuthExcludedEditPage() {
                 </div>
               )}
             </div>
-          </Card>
+          </section>
 
-          <Card className={styles.settingsCard}>
+          <section className={styles.settingsSectionSurface}>
             <div className={styles.settingsHeader}>
               <div className={styles.settingsHeaderTitle}>{t('oauth_excluded.models_label')}</div>
               {resolvedProviderKey && (
@@ -429,7 +428,7 @@ export function AuthFilesOAuthExcludedEditPage() {
             ) : (
               <div className={styles.emptyModels}>{t('oauth_excluded.provider_required')}</div>
             )}
-          </Card>
+          </section>
         </>
       )}
     </SecondaryScreenShell>

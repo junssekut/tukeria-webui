@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/icons';
 import { ConfigSection } from '@/components/config/ConfigSection';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { prefersReducedMotion } from '@/hooks/motion';
 import type {
   PayloadFilterRule,
   PayloadParamValidationErrorCode,
@@ -318,7 +319,6 @@ export function VisualConfigEditor({
 
   const hasValidationIssues =
     sections.some((section) => section.errorCount > 0) || hasPayloadValidationErrors;
-  const activeSection = sections.find((section) => section.id === activeSectionId) ?? sections[0];
 
   useEffect(() => {
     if (!isCurrentLayer) return undefined;
@@ -364,22 +364,25 @@ export function VisualConfigEditor({
 
     scroller.scrollTo({
       left: targetLeft,
-      behavior: 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
   }, [activeSectionId, isCurrentLayer, isMobile]);
 
   const handleSectionJump = useCallback((sectionId: VisualSectionId) => {
     setActiveSectionId(sectionId);
     sectionRefs.current[sectionId]?.scrollIntoView({
-      behavior: 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       block: 'nearest',
       inline: 'start',
     });
   }, []);
 
   const navContent = (
-    <div className={styles.navList}>
-      {sections.map((section, index) => {
+    <nav
+      className={styles.navList}
+      aria-label={t('config_management.visual.quick_jump', { defaultValue: '快速跳转' })}
+    >
+      {sections.map((section) => {
         const Icon = section.icon;
 
         return (
@@ -389,9 +392,9 @@ export function VisualConfigEditor({
             className={`${styles.navButton} ${
               activeSectionId === section.id ? styles.navButtonActive : ''
             }`}
+            aria-pressed={activeSectionId === section.id}
             onClick={() => handleSectionJump(section.id)}
           >
-            <span className={styles.navIndex}>{String(index + 1).padStart(2, '0')}</span>
             <span className={styles.navMain}>
               <span className={styles.navHeadingRow}>
                 <span className={styles.navLabelWrap}>
@@ -410,26 +413,16 @@ export function VisualConfigEditor({
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 
   return (
     <div className={styles.visualEditor}>
-      <div className={styles.overview}>
-        <div className={styles.overviewHeader}>
-          <div className={styles.overviewMeta}>
-            <span className={styles.overviewPill}>
-              {t('config_management.visual.quick_jump', { defaultValue: '快速跳转' })}
-            </span>
-            <span className={styles.overviewPill}>{activeSection?.title}</span>
-            {hasValidationIssues ? (
-              <span className={`${styles.overviewPill} ${styles.overviewPillWarning}`}>
-                {t('config_management.visual.validation.validation_blocked')}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </div>
+      {hasValidationIssues && (
+        <p className={styles.validationWarning} role="status">
+          {t('config_management.visual.validation.validation_blocked')}
+        </p>
+      )}
 
       <div className={styles.workspace}>
         {isMobile ? (
@@ -439,7 +432,7 @@ export function VisualConfigEditor({
               className={styles.mobileSectionNavScroller}
               aria-label={t('config_management.visual.quick_jump', { defaultValue: '快速跳转' })}
             >
-              {sections.map((section, index) => (
+              {sections.map((section) => (
                 <button
                   key={section.id}
                   ref={(node) => {
@@ -449,11 +442,9 @@ export function VisualConfigEditor({
                   className={`${styles.mobileSectionNavButton} ${
                     activeSectionId === section.id ? styles.mobileSectionNavButtonActive : ''
                   }`}
+                  aria-pressed={activeSectionId === section.id}
                   onClick={() => handleSectionJump(section.id)}
                 >
-                  <span className={styles.mobileSectionNavIndex}>
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
                   <span className={styles.mobileSectionNavLabel}>{section.title}</span>
                   {section.errorCount > 0 ? (
                     <span className={styles.mobileSectionNavBadge} aria-hidden="true">
@@ -476,7 +467,6 @@ export function VisualConfigEditor({
             ref={(node) => {
               sectionRefs.current.server = node;
             }}
-            indexLabel="01"
             icon={<IconSettings size={16} />}
             title={t('config_management.visual.sections.server.title')}
             description={t('config_management.visual.sections.server.description')}
@@ -601,7 +591,6 @@ export function VisualConfigEditor({
             ref={(node) => {
               sectionRefs.current.auth = node;
             }}
-            indexLabel="02"
             icon={<IconKey size={16} />}
             title={t('config_management.visual.sections.auth.title')}
             description={t('config_management.visual.sections.auth.description')}
@@ -630,7 +619,6 @@ export function VisualConfigEditor({
             ref={(node) => {
               sectionRefs.current.system = node;
             }}
-            indexLabel="03"
             icon={<IconDiamond size={16} />}
             title={t('config_management.visual.sections.system.title')}
             description={t('config_management.visual.sections.system.description')}
@@ -1003,7 +991,6 @@ export function VisualConfigEditor({
             ref={(node) => {
               sectionRefs.current.quota = node;
             }}
-            indexLabel="04"
             icon={<IconTimer size={16} />}
             title={t('config_management.visual.sections.quota.title')}
             description={t('config_management.visual.sections.quota.description')}
@@ -1037,7 +1024,6 @@ export function VisualConfigEditor({
             ref={(node) => {
               sectionRefs.current.streaming = node;
             }}
-            indexLabel="05"
             icon={<IconSatellite size={16} />}
             title={t('config_management.visual.sections.streaming.title')}
             description={t('config_management.visual.sections.streaming.description')}
@@ -1138,7 +1124,6 @@ export function VisualConfigEditor({
             ref={(node) => {
               sectionRefs.current.payload = node;
             }}
-            indexLabel="06"
             icon={<IconCode size={16} />}
             title={t('config_management.visual.sections.payload.title')}
             description={t('config_management.visual.sections.payload.description')}

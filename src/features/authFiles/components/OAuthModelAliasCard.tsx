@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ModelMappingDiagram, type ModelMappingDiagramRef } from '@/components/modelAlias';
@@ -24,7 +23,12 @@ export type OAuthModelAliasCardProps = {
   allProviderModels: Record<string, AuthFileModelItem[]>;
   onUpdate: (provider: string, sourceModel: string, newAlias: string) => Promise<void>;
   onDeleteLink: (provider: string, sourceModel: string, alias: string) => void;
-  onToggleFork: (provider: string, sourceModel: string, alias: string, fork: boolean) => Promise<void>;
+  onToggleFork: (
+    provider: string,
+    sourceModel: string,
+    alias: string,
+    fork: boolean
+  ) => Promise<void>;
   onRenameAlias: (oldAlias: string, newAlias: string) => Promise<void>;
   onDeleteAlias: (aliasName: string) => void;
 };
@@ -46,13 +50,13 @@ export function OAuthModelAliasCard(props: OAuthModelAliasCardProps) {
     onDeleteLink,
     onToggleFork,
     onRenameAlias,
-    onDeleteAlias
+    onDeleteAlias,
   } = props;
 
   return (
-    <Card
-      title={t('oauth_model_alias.title')}
-      extra={
+    <section className={styles.ruleSection}>
+      <header className={styles.ruleSectionHeader}>
+        <h3>{t('oauth_model_alias.title')}</h3>
         <div className={styles.cardExtraButtons}>
           <div className={styles.viewModeSwitch}>
             <Button
@@ -80,8 +84,7 @@ export function OAuthModelAliasCard(props: OAuthModelAliasCardProps) {
             {t('oauth_model_alias.add')}
           </Button>
         </div>
-      }
-    >
+      </header>
       {modelAliasError === 'unsupported' ? (
         <EmptyState
           title={t('oauth_model_alias.upgrade_required_title')}
@@ -146,7 +149,6 @@ export function OAuthModelAliasCard(props: OAuthModelAliasCardProps) {
           ))}
         </div>
       )}
-    </Card>
+    </section>
   );
 }
-

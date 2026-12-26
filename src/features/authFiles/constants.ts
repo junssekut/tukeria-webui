@@ -157,8 +157,12 @@ export const getAuthFileStatusMessage = (file: AuthFileItem): string => {
   return String(raw).trim();
 };
 
-export const hasAuthFileStatusMessage = (file: AuthFileItem): boolean =>
-  getAuthFileStatusMessage(file).length > 0;
+const HEALTHY_STATUS_MESSAGES = new Set(['ok', 'healthy', 'ready', 'success', 'available']);
+
+export const hasAuthFileProblem = (file: AuthFileItem): boolean => {
+  const message = getAuthFileStatusMessage(file).toLowerCase();
+  return Boolean(message) && !HEALTHY_STATUS_MESSAGES.has(message);
+};
 
 export const getTypeLabel = (t: TFunction, type: string): string => {
   const providerKey = normalizeProviderKey(type);

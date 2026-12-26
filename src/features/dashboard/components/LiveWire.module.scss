@@ -1,0 +1,27 @@
+.wire {
+  --wire-color: var(--viz-success);
+
+  width: 100%;
+  height: 100%;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.line {
+  stroke: var(--success-color);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.idleLine {
+  stroke: var(--text-quaternary);
+  stroke-width: 1px;
+  stroke-dasharray: 4 6;
+  fill: none;
+}

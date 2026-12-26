@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import type { AuthFileItem } from '@/types';
 import { useQuotaStore } from '@/stores';
 import { getStatusFromError } from '@/utils/quota';
-import type { QuotaStatusState } from './QuotaCard';
+import type { QuotaStatusState } from './QuotaAccountRow';
 import type { QuotaConfig } from './quotaConfigs';
 
 type QuotaScope = 'page' | 'all';

@@ -1,7 +1,7 @@
 import {
   useCallback,
-  type CSSProperties,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,17 +10,24 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { animate } from 'motion/mini';
 import type { AnimationPlaybackControlsWithThen } from 'motion-dom';
 import { useInterval } from '@/hooks/useInterval';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
-import { Card } from '@/components/ui/Card';
+import { Collapsible } from '@/components/ui/Collapsible';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import { IconFilterAll, IconSearch } from '@/components/ui/icons';
+import {
+  IconChevronDown,
+  IconPlus,
+  IconRefreshCw,
+  IconSearch,
+  IconSlidersHorizontal,
+  IconTrash2,
+} from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { copyToClipboard } from '@/utils/clipboard';
@@ -30,9 +37,8 @@ import {
   QUOTA_PROVIDER_TYPES,
   clampCardPageSize,
   getAuthFileIcon,
-  getTypeColor,
   getTypeLabel,
-  hasAuthFileStatusMessage,
+  hasAuthFileProblem,
   isRuntimeOnlyAuthFile,
   normalizeProviderKey,
   parsePriorityValue,
@@ -67,8 +73,7 @@ const BATCH_BAR_HIDDEN_TRANSFORM = 'translateX(-50%) translateY(56px)';
 const DEFAULT_REGULAR_PAGE_SIZE = 9;
 const DEFAULT_COMPACT_PAGE_SIZE = 12;
 
-const escapeWildcardSearchSegment = (value: string) =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeWildcardSearchSegment = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const buildWildcardSearch = (value: string): RegExp | null => {
   if (!value.includes('*')) return null;
@@ -77,7 +82,8 @@ const buildWildcardSearch = (value: string): RegExp | null => {
 };
 
 export function AuthFilesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const pageSizeId = useId();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
@@ -202,10 +208,7 @@ export function AuthFilesPage() {
       if (typeof persisted.disabledOnly === 'boolean') {
         setDisabledOnly(persisted.disabledOnly);
       }
-      if (
-        typeof persistedCompactMode !== 'boolean' &&
-        typeof persisted.compactMode === 'boolean'
-      ) {
+      if (typeof persistedCompactMode !== 'boolean' && typeof persisted.compactMode === 'boolean') {
         setCompactMode(persisted.compactMode);
       }
       if (typeof persisted.search === 'string') {
@@ -221,11 +224,11 @@ export function AuthFilesPage() {
       const regularPageSize =
         typeof persisted.regularPageSize === 'number' && Number.isFinite(persisted.regularPageSize)
           ? clampCardPageSize(persisted.regularPageSize)
-          : legacyPageSize ?? DEFAULT_REGULAR_PAGE_SIZE;
+          : (legacyPageSize ?? DEFAULT_REGULAR_PAGE_SIZE);
       const compactPageSize =
         typeof persisted.compactPageSize === 'number' && Number.isFinite(persisted.compactPageSize)
           ? clampCardPageSize(persisted.compactPageSize)
-          : legacyPageSize ?? DEFAULT_COMPACT_PAGE_SIZE;
+          : (legacyPageSize ?? DEFAULT_COMPACT_PAGE_SIZE);
       setPageSizeByMode({
         regular: regularPageSize,
         compact: compactPageSize,
@@ -321,16 +324,15 @@ export function AuthFilesPage() {
       if (!isAuthFilesSortMode(value) || value === sortMode) return;
       setSortMode(value);
       setPage(1);
-      void loadFiles().catch(() => {});
     },
-    [loadFiles, sortMode]
+    [sortMode]
   );
 
   const handleHeaderRefresh = useCallback(async () => {
     await Promise.all([loadFiles(), loadExcluded(), loadModelAlias()]);
   }, [loadFiles, loadExcluded, loadModelAlias]);
 
-  useHeaderRefresh(handleHeaderRefresh);
+  useHeaderRefresh(handleHeaderRefresh, isCurrentLayer);
 
   useEffect(() => {
     if (!isCurrentLayer) return;
@@ -358,7 +360,7 @@ export function AuthFilesPage() {
   const filesMatchingStatusFilters = useMemo(
     () =>
       files.filter((file) => {
-        if (problemOnly && !hasAuthFileStatusMessage(file)) return false;
+        if (problemOnly && !hasAuthFileProblem(file)) return false;
         if (disabledOnly && file.disabled !== true) return false;
         return true;
       }),
@@ -409,6 +411,11 @@ export function AuthFilesPage() {
     const copy = [...filtered];
     if (sortMode === 'default') {
       copy.sort((a, b) => {
+        const statusRank = (file: (typeof copy)[number]) =>
+          file.disabled === true ? 2 : hasAuthFileProblem(file) ? 1 : 0;
+        const rankDifference = statusRank(a) - statusRank(b);
+        if (rankDifference) return rankDifference;
+
         const providerA = normalizeProviderKey(String(a.provider ?? a.type ?? 'unknown'));
         const providerB = normalizeProviderKey(String(b.provider ?? b.type ?? 'unknown'));
         const providerCompare = providerA.localeCompare(providerB);
@@ -583,64 +590,18 @@ export function AuthFilesPage() {
     []
   );
 
-  const renderFilterTags = () => (
-    <div className={styles.filterRail}>
-      <div className={styles.filterTags}>
-        {existingTypes.map((type) => {
-          const isActive = normalizedFilter === type;
-          const iconSrc = getAuthFileIcon(type, resolvedTheme);
-          const color =
-            type === 'all'
-              ? { bg: 'var(--bg-tertiary)', text: 'var(--text-primary)' }
-              : getTypeColor(type, resolvedTheme);
-          const buttonStyle = {
-            '--filter-color': color.text,
-            '--filter-surface': color.bg,
-            '--filter-active-text': resolvedTheme === 'dark' ? '#111827' : '#ffffff',
-          } as CSSProperties;
-
-          return (
-            <button
-              key={type}
-              className={`${styles.filterTag} ${isActive ? styles.filterTagActive : ''}`}
-              style={buttonStyle}
-              onClick={() => {
-                setFilter(type);
-                setPage(1);
-              }}
-            >
-              <span className={styles.filterTagLabel}>
-                {type === 'all' ? (
-                  <span className={`${styles.filterTagIconWrap} ${styles.filterAllIconWrap}`}>
-                    <IconFilterAll className={styles.filterAllIcon} size={16} />
-                  </span>
-                ) : (
-                  <span className={styles.filterTagIconWrap}>
-                    {iconSrc ? (
-                      <img src={iconSrc} alt="" className={styles.filterTagIcon} />
-                    ) : (
-                      <span className={styles.filterTagIconFallback}>
-                        {getTypeLabel(t, type).slice(0, 1).toUpperCase()}
-                      </span>
-                    )}
-                  </span>
-                )}
-                <span className={styles.filterTagText}>{getTypeLabel(t, type)}</span>
-              </span>
-              <span className={styles.filterTagCount}>{typeCounts[type] ?? 0}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  const titleNode = (
-    <div className={styles.titleWrapper}>
-      <span>{t('auth_files.title_section')}</span>
-      {files.length > 0 && <span className={styles.countBadge}>{files.length}</span>}
-    </div>
-  );
+  const disabledCount = files.filter((file) => file.disabled === true).length;
+  const problemCount = files.filter(hasAuthFileProblem).length;
+  const summary = [
+    { label: t('auth_files.summary_total'), value: files.length, tone: 'neutral' },
+    {
+      label: t('auth_files.status_toggle_label'),
+      value: files.length - disabledCount,
+      tone: 'success',
+    },
+    { label: t('auth_files.summary_attention'), value: problemCount, tone: 'warning' },
+    { label: t('auth_files.health_status_disabled'), value: disabledCount, tone: 'muted' },
+  ];
 
   const deleteAllButtonLabel = (() => {
     if (disabledOnly) {
@@ -660,28 +621,252 @@ export function AuthFilesPage() {
 
   return (
     <div className={styles.container}>
-      <div className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>{t('auth_files.title')}</h1>
-        <p className={styles.description}>{t('auth_files.description')}</p>
-      </div>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerCopy}>
+          <h1 className={styles.pageTitle}>{t('auth_files.title_section')}</h1>
+          <p className={styles.description}>{t('auth_files.description')}</p>
+        </div>
+        <div className={styles.headerActions}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleHeaderRefresh}
+            disabled={loading}
+            title={t('common.refresh')}
+            aria-label={t('common.refresh')}
+          >
+            <IconRefreshCw size={16} aria-hidden="true" />
+            {t('common.refresh')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleUploadClick}
+            disabled={disableControls || uploading}
+            loading={uploading}
+          >
+            {t('auth_files.upload_button')}
+          </Button>
+          <Link to="/oauth" className="btn btn-primary btn-sm">
+            <IconPlus size={16} aria-hidden="true" />
+            {t('auth_files.connect_kiro')}
+          </Link>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            multiple
+            hidden
+            onChange={handleFileChange}
+          />
+        </div>
+      </header>
 
-      <Card
-        title={titleNode}
-        extra={
-          <div className={styles.headerActions}>
-            <Button variant="secondary" size="sm" onClick={handleHeaderRefresh} disabled={loading}>
-              {t('common.refresh')}
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleUploadClick}
-              disabled={disableControls || uploading}
-              loading={uploading}
+      <dl className={styles.overview}>
+        {summary.map(({ label, value, tone }) => (
+          <div key={tone} className={styles.overviewMetric}>
+            <dt>
+              <span className={styles.metricDot} data-tone={tone} aria-hidden="true" />
+              {label}
+            </dt>
+            <dd>{loading && files.length === 0 ? '—' : value.toLocaleString(i18n.language)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section className={styles.inventory} aria-label={t('auth_files.title_section')}>
+        {error && (
+          <div className={styles.errorBox} role="alert">
+            {error}
+          </div>
+        )}
+
+        <div className={styles.inventoryBar}>
+          <div className={styles.providerFilters}>
+            {existingTypes.map((type) => {
+              const active = normalizedFilter === type;
+              const icon = getAuthFileIcon(type, resolvedTheme);
+              return (
+                <button
+                  type="button"
+                  key={type}
+                  className={styles.providerFilter}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setFilter(type);
+                    setPage(1);
+                  }}
+                >
+                  {type !== 'all' && icon && <img src={icon} alt="" />}
+                  <span>{getTypeLabel(t, type)}</span>
+                  <span className={styles.filterTagCount}>{typeCounts[type] ?? 0}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={styles.statusFilters}>
+            <button
+              type="button"
+              aria-pressed={problemOnly}
+              onClick={() => {
+                setProblemOnly(!problemOnly);
+                setPage(1);
+              }}
             >
-              {t('auth_files.upload_button')}
-            </Button>
+              {t('auth_files.summary_attention')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={disabledOnly}
+              onClick={() => {
+                setDisabledOnly(!disabledOnly);
+                setPage(1);
+              }}
+            >
+              {t('auth_files.health_status_disabled')}
+            </button>
+          </div>
+        </div>
+
+        <div className={styles.toolbar}>
+          <div className={styles.searchField}>
+            <Input
+              type="search"
+              aria-label={t('auth_files.search_label')}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder={t('auth_files.search_label')}
+              title={t('auth_files.search_placeholder')}
+              rightElement={
+                <IconSearch className={styles.searchIcon} size={17} aria-hidden="true" />
+              }
+            />
+          </div>
+          <div className={styles.sortField}>
+            <span aria-hidden="true">{t('auth_files.sort_label')}</span>
+            <Select
+              className={styles.sortSelect}
+              value={sortMode}
+              options={sortOptions}
+              onChange={handleSortModeChange}
+              ariaLabel={t('auth_files.sort_label')}
+              size="sm"
+            />
+          </div>
+          <details className={styles.displayOptions}>
+            <summary>
+              <IconSlidersHorizontal size={16} aria-hidden="true" />
+              {t('auth_files.display_options_label')}
+              <IconChevronDown size={14} className={styles.optionsChevron} aria-hidden="true" />
+            </summary>
+            <div className={styles.optionsPanel}>
+              <ToggleSwitch
+                checked={compactMode}
+                onChange={setCompactMode}
+                label={t('auth_files.compact_mode_label')}
+              />
+              <div className={styles.pageSize}>
+                <label htmlFor={pageSizeId}>{t('auth_files.page_size_label')}</label>
+                <input
+                  id={pageSizeId}
+                  type="number"
+                  min={MIN_CARD_PAGE_SIZE}
+                  max={MAX_CARD_PAGE_SIZE}
+                  step={1}
+                  value={pageSizeInput}
+                  onChange={handlePageSizeChange}
+                  onBlur={(event) => commitPageSizeInput(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
+                  }}
+                />
+              </div>
+            </div>
+          </details>
+        </div>
+
+        {loading && files.length === 0 ? (
+          <div className={styles.hint} role="status">
+            {t('common.loading')}
+          </div>
+        ) : pageItems.length === 0 ? (
+          <EmptyState
+            title={t(
+              files.length === 0 ? 'auth_files.empty_title' : 'auth_files.search_empty_title'
+            )}
+            description={t(
+              files.length === 0 ? 'auth_files.empty_desc' : 'auth_files.search_empty_desc'
+            )}
+          />
+        ) : (
+          <ul className={styles.fileList} role="list">
+            {pageItems.map((file) => (
+              <li key={file.name}>
+                <AuthFileCard
+                  file={file}
+                  compact={compactMode}
+                  selected={selectedFiles.has(file.name)}
+                  resolvedTheme={resolvedTheme}
+                  disableControls={disableControls}
+                  deleting={deleting}
+                  statusUpdating={statusUpdating}
+                  quotaFilterType={quotaFilterType}
+                  statusBarCache={statusBarCache}
+                  onShowModels={showModels}
+                  onDownload={handleDownload}
+                  onOpenPrefixProxyEditor={openPrefixProxyEditor}
+                  onDelete={handleDelete}
+                  onToggleStatus={handleStatusToggle}
+                  onToggleSelect={toggleSelect}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {sorted.length > pageSize && (
+          <div className={styles.pagination}>
             <Button
-              variant="danger"
+              variant="secondary"
+              size="sm"
+              onClick={() => setPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage <= 1}
+            >
+              {t('auth_files.pagination_prev')}
+            </Button>
+            <div className={styles.pageInfo}>
+              {t('auth_files.pagination_info', {
+                current: currentPage,
+                total: totalPages,
+                count: sorted.length,
+              })}
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage >= totalPages}
+            >
+              {t('auth_files.pagination_next')}
+            </Button>
+          </div>
+        )}
+
+        {files.length > 0 && (
+          <div className={styles.inventoryFooter}>
+            <span className={styles.resultCount} role="status">
+              {t('auth_files.results_count', {
+                shown: sorted.length.toLocaleString(i18n.language),
+                total: files.length.toLocaleString(i18n.language),
+              })}
+            </span>
+            <Button
+              className={styles.deleteAll}
+              variant="ghost"
               size="sm"
               onClick={() =>
                 handleDeleteAll({
@@ -696,209 +881,42 @@ export function AuthFilesPage() {
               disabled={disableControls || loading || deletingAll}
               loading={deletingAll}
             >
+              <IconTrash2 size={15} aria-hidden="true" />
               {deleteAllButtonLabel}
             </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json,application/json"
-              multiple
-              style={{ display: 'none' }}
-              onChange={handleFileChange}
-            />
           </div>
-        }
-      >
-        {error && <div className={styles.errorBox}>{error}</div>}
+        )}
+      </section>
 
-        <div className={styles.filterSection}>
-          {renderFilterTags()}
+      <Collapsible label={t('auth_files.model_rules')} className={styles.modelRules}>
+        <div className={styles.ruleSections}>
+          <OAuthExcludedCard
+            disableControls={disableControls}
+            excludedError={excludedError}
+            excluded={excluded}
+            onAdd={() => openExcludedEditor()}
+            onEdit={openExcludedEditor}
+            onDelete={deleteExcluded}
+          />
 
-          <div className={styles.filterContent}>
-            <div className={styles.filterControlsPanel}>
-              <div className={styles.filterControls}>
-                <div className={`${styles.filterItem} ${styles.filterSearchItem}`}>
-                  <label>{t('auth_files.search_label')}</label>
-                  <Input
-                    className={styles.searchInput}
-                    value={search}
-                    onChange={(e) => {
-                      setSearch(e.target.value);
-                      setPage(1);
-                    }}
-                    placeholder={t('auth_files.search_placeholder')}
-                    rightElement={<IconSearch className={styles.searchIcon} size={18} />}
-                  />
-                </div>
-                <div className={styles.filterItem}>
-                  <label>{t('auth_files.page_size_label')}</label>
-                  <input
-                    className={styles.pageSizeSelect}
-                    type="number"
-                    min={MIN_CARD_PAGE_SIZE}
-                    max={MAX_CARD_PAGE_SIZE}
-                    step={1}
-                    value={pageSizeInput}
-                    onChange={handlePageSizeChange}
-                    onBlur={(e) => commitPageSizeInput(e.currentTarget.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.currentTarget.blur();
-                      }
-                    }}
-                  />
-                </div>
-                <div className={styles.filterItem}>
-                  <label>{t('auth_files.sort_label')}</label>
-                  <Select
-                    className={styles.sortSelect}
-                    value={sortMode}
-                    options={sortOptions}
-                    onChange={handleSortModeChange}
-                    ariaLabel={t('auth_files.sort_label')}
-                    fullWidth
-                  />
-                </div>
-                <div className={`${styles.filterItem} ${styles.filterToggleItem}`}>
-                  <label>{t('auth_files.display_options_label')}</label>
-                  <div className={styles.filterToggleGroup}>
-                    <div className={styles.filterToggleCard}>
-                      <ToggleSwitch
-                        checked={problemOnly}
-                        onChange={(value) => {
-                          setProblemOnly(value);
-                          setPage(1);
-                        }}
-                        ariaLabel={t('auth_files.problem_filter_only')}
-                        label={
-                          <span className={styles.filterToggleLabel}>
-                            {t('auth_files.problem_filter_only')}
-                          </span>
-                        }
-                      />
-                    </div>
-                    <div className={styles.filterToggleCard}>
-                      <ToggleSwitch
-                        checked={disabledOnly}
-                        onChange={(value) => {
-                          setDisabledOnly(value);
-                          setPage(1);
-                        }}
-                        ariaLabel={t('auth_files.disabled_filter_only')}
-                        label={
-                          <span className={styles.filterToggleLabel}>
-                            {t('auth_files.disabled_filter_only')}
-                          </span>
-                        }
-                      />
-                    </div>
-                    <div className={styles.filterToggleCard}>
-                      <ToggleSwitch
-                        checked={compactMode}
-                        onChange={(value) => setCompactMode(value)}
-                        ariaLabel={t('auth_files.compact_mode_label')}
-                        label={
-                          <span className={styles.filterToggleLabel}>
-                            {t('auth_files.compact_mode_label')}
-                          </span>
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {loading ? (
-              <div className={styles.hint}>{t('common.loading')}</div>
-            ) : pageItems.length === 0 ? (
-              <EmptyState
-                title={t('auth_files.search_empty_title')}
-                description={t('auth_files.search_empty_desc')}
-              />
-            ) : (
-              <div
-                className={`${styles.fileGrid} ${quotaFilterType ? styles.fileGridQuotaManaged : ''} ${compactMode ? styles.fileGridCompact : ''}`}
-              >
-                {pageItems.map((file) => (
-                  <AuthFileCard
-                    key={file.name}
-                    file={file}
-                    compact={compactMode}
-                    selected={selectedFiles.has(file.name)}
-                    resolvedTheme={resolvedTheme}
-                    disableControls={disableControls}
-                    deleting={deleting}
-                    statusUpdating={statusUpdating}
-                    quotaFilterType={quotaFilterType}
-                    statusBarCache={statusBarCache}
-                    onShowModels={showModels}
-                    onDownload={handleDownload}
-                    onOpenPrefixProxyEditor={openPrefixProxyEditor}
-                    onDelete={handleDelete}
-                    onToggleStatus={handleStatusToggle}
-                    onToggleSelect={toggleSelect}
-                  />
-                ))}
-              </div>
-            )}
-
-            {!loading && sorted.length > pageSize && (
-              <div className={styles.pagination}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setPage(Math.max(1, currentPage - 1))}
-                  disabled={currentPage <= 1}
-                >
-                  {t('auth_files.pagination_prev')}
-                </Button>
-                <div className={styles.pageInfo}>
-                  {t('auth_files.pagination_info', {
-                    current: currentPage,
-                    total: totalPages,
-                    count: sorted.length,
-                  })}
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
-                  disabled={currentPage >= totalPages}
-                >
-                  {t('auth_files.pagination_next')}
-                </Button>
-              </div>
-            )}
-          </div>
+          <OAuthModelAliasCard
+            disableControls={disableControls}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            onAdd={() => openModelAliasEditor()}
+            onEditProvider={openModelAliasEditor}
+            onDeleteProvider={deleteModelAlias}
+            modelAliasError={modelAliasError}
+            modelAlias={modelAlias}
+            allProviderModels={allProviderModels}
+            onUpdate={handleMappingUpdate}
+            onDeleteLink={handleDeleteLink}
+            onToggleFork={handleToggleFork}
+            onRenameAlias={handleRenameAlias}
+            onDeleteAlias={handleDeleteAlias}
+          />
         </div>
-      </Card>
-
-      <OAuthExcludedCard
-        disableControls={disableControls}
-        excludedError={excludedError}
-        excluded={excluded}
-        onAdd={() => openExcludedEditor()}
-        onEdit={openExcludedEditor}
-        onDelete={deleteExcluded}
-      />
-
-      <OAuthModelAliasCard
-        disableControls={disableControls}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        onAdd={() => openModelAliasEditor()}
-        onEditProvider={openModelAliasEditor}
-        onDeleteProvider={deleteModelAlias}
-        modelAliasError={modelAliasError}
-        modelAlias={modelAlias}
-        allProviderModels={allProviderModels}
-        onUpdate={handleMappingUpdate}
-        onDeleteLink={handleDeleteLink}
-        onToggleFork={handleToggleFork}
-        onRenameAlias={handleRenameAlias}
-        onDeleteAlias={handleDeleteAlias}
-      />
+      </Collapsible>
 
       <AuthFileModelsModal
         open={modelsModalOpen}

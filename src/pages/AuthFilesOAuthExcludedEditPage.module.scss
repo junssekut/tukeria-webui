@@ -13,8 +13,8 @@
   }
 }
 
-.settingsCard {
-  padding: 0;
+.settingsSectionSurface {
+  border-top: 1px solid var(--border-color);
   overflow: visible;
 }
 
@@ -22,7 +22,7 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
-  padding: $spacing-md $spacing-lg;
+  padding: $spacing-md 0;
   border-bottom: 1px solid var(--border-color);
 
   @include mobile {
@@ -48,7 +48,7 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
-  padding: $spacing-md $spacing-lg $spacing-lg;
+  padding: $spacing-md 0 $spacing-lg;
 
   @include mobile {
     padding-left: $spacing-md;

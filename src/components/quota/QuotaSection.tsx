@@ -4,19 +4,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/Card';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useInterval } from '@/hooks/useInterval';
-import { useNotificationStore, useQuotaStore, useThemeStore } from '@/stores';
-import type { AuthFileItem, ResolvedTheme } from '@/types';
+import { useNotificationStore, useQuotaStore } from '@/stores';
+import type { AuthFileItem } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
-import { QuotaCard } from './QuotaCard';
-import type { QuotaStatusState } from './QuotaCard';
+import { QuotaAccountRow } from './QuotaAccountRow';
+import type { QuotaStatusState } from './QuotaAccountRow';
 import { useQuotaLoader } from './useQuotaLoader';
 import type { QuotaConfig } from './quotaConfigs';
-import { useGridColumns } from './useGridColumns';
 import { IconRefreshCw } from '@/components/ui/icons';
 import styles from '@/pages/QuotaPage.module.scss';
 
@@ -26,7 +25,7 @@ type QuotaSetter<T> = (updater: QuotaUpdater<T>) => void;
 
 type ViewMode = 'paged' | 'all';
 
-const MAX_ITEMS_PER_PAGE = 25;
+const ITEMS_PER_PAGE = 12;
 const MAX_SHOW_ALL_THRESHOLD = 30;
 // Polling cadence for live quota monitoring (matches the credential-friendly 60s rhythm).
 const QUOTA_AUTO_REFRESH_INTERVAL_MS = 60000;
@@ -90,7 +89,7 @@ const useQuotaPagination = <T,>(items: T[], defaultPageSize = 6): QuotaPaginatio
     goToNext,
     loading,
     loadingScope,
-    setLoading
+    setLoading,
   };
 };
 
@@ -107,24 +106,21 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
   files,
   loading,
   disabled,
-  autoRefresh
+  autoRefresh,
 }: QuotaSectionProps<TState, TData>) {
-  const { t } = useTranslation();
-  const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
+  const { t, i18n } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const setQuota = useQuotaStore((state) => state[config.storeSetter]) as QuotaSetter<
     Record<string, TState>
   >;
 
-  /* Removed useRef */
-  const [columns, gridRef] = useGridColumns(380); // Min card width 380px matches SCSS
   const [viewMode, setViewMode] = useState<ViewMode>('paged');
   const [showTooManyWarning, setShowTooManyWarning] = useState(false);
 
-  const filteredFiles = useMemo(() => files.filter((file) => config.filterFn(file)), [
-    files,
-    config
-  ]);
+  const filteredFiles = useMemo(
+    () => files.filter((file) => config.filterFn(file)),
+    [files, config]
+  );
   const showAllAllowed = filteredFiles.length <= MAX_SHOW_ALL_THRESHOLD;
   const effectiveViewMode: ViewMode = viewMode === 'all' && !showAllAllowed ? 'paged' : viewMode;
 
@@ -137,8 +133,8 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
     goToPrev,
     goToNext,
     loading: sectionLoading,
-    setLoading
-  } = useQuotaPagination(filteredFiles);
+    setLoading,
+  } = useQuotaPagination(filteredFiles, ITEMS_PER_PAGE);
 
   useEffect(() => {
     if (showAllAllowed) return;
@@ -161,10 +157,9 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
     if (effectiveViewMode === 'all') {
       setPageSize(Math.max(1, filteredFiles.length));
     } else {
-      // Paged mode: 3 rows * columns, capped to avoid oversized pages.
-      setPageSize(Math.min(columns * 3, MAX_ITEMS_PER_PAGE));
+      setPageSize(ITEMS_PER_PAGE);
     }
-  }, [effectiveViewMode, columns, filteredFiles.length, setPageSize]);
+  }, [effectiveViewMode, filteredFiles.length, setPageSize]);
 
   const { quota, loadQuota } = useQuotaLoader(config);
 
@@ -216,14 +211,14 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
 
       setQuota((prev) => ({
         ...prev,
-        [file.name]: config.buildLoadingState()
+        [file.name]: config.buildLoadingState(),
       }));
 
       try {
         const data = await config.fetchQuota(file, t);
         setQuota((prev) => ({
           ...prev,
-          [file.name]: config.buildSuccessState(data)
+          [file.name]: config.buildSuccessState(data),
         }));
         showNotification(t('auth_files.quota_refresh_success', { name: file.name }), 'success');
       } catch (err: unknown) {
@@ -231,7 +226,7 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
         const status = getStatusFromError(err);
         setQuota((prev) => ({
           ...prev,
-          [file.name]: config.buildErrorState(message, status)
+          [file.name]: config.buildErrorState(message, status),
         }));
         showNotification(
           t('auth_files.quota_refresh_failed', { name: file.name, message }),
@@ -257,107 +252,130 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
     autoRefresh && !disabled ? QUOTA_AUTO_REFRESH_INTERVAL_MS : null
   );
 
-  const titleNode = (
-    <div className={styles.titleWrapper}>
-      <span>{t(`${config.i18nPrefix}.title`)}</span>
-      {filteredFiles.length > 0 && (
-        <span className={styles.countBadge}>
-          {filteredFiles.length}
-        </span>
-      )}
-    </div>
-  );
-
+  const summary = [
+    { label: t('quota_management.accounts'), count: filteredFiles.length, tone: 'neutral' },
+    {
+      label: t('quota_management.loaded'),
+      count: filteredFiles.filter((file) => quota[file.name]?.status === 'success').length,
+      tone: 'success',
+    },
+    {
+      label: t('quota_management.refresh_errors'),
+      count: filteredFiles.filter((file) => quota[file.name]?.status === 'error').length,
+      tone: 'warning',
+    },
+  ];
   const isRefreshing = sectionLoading || loading;
+  const refreshLabel =
+    effectiveViewMode === 'paged' && filteredFiles.length > pageSize
+      ? t('quota_management.refresh_visible')
+      : t('quota_management.refresh_all_credentials');
 
   return (
-    <Card
-      title={titleNode}
-      extra={
-        <div className={styles.headerActions}>
-          <div className={styles.viewModeToggle}>
-            <Button
-              variant="secondary"
-              size="sm"
-              className={`${styles.viewModeButton} ${
-                effectiveViewMode === 'paged' ? styles.viewModeButtonActive : ''
-              }`}
-              onClick={() => setViewMode('paged')}
-            >
-              {t('auth_files.view_mode_paged')}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              className={`${styles.viewModeButton} ${
-                effectiveViewMode === 'all' ? styles.viewModeButtonActive : ''
-              }`}
-              onClick={() => {
-                if (filteredFiles.length > MAX_SHOW_ALL_THRESHOLD) {
-                  setShowTooManyWarning(true);
-                } else {
-                  setViewMode('all');
-                }
-              }}
-            >
-              {t('auth_files.view_mode_all')}
-            </Button>
+    <section className={styles.accounts} aria-labelledby="quota-list-heading">
+      <dl className={styles.overview}>
+        {summary.map(({ label, count, tone }) => (
+          <div key={tone} className={styles.overviewMetric}>
+            <dt>
+              <span className={styles.metricDot} data-tone={tone} aria-hidden="true" />
+              {label}
+            </dt>
+            <dd>{loading && files.length === 0 ? '—' : count.toLocaleString(i18n.language)}</dd>
           </div>
+        ))}
+      </dl>
+      <div className={styles.listToolbar}>
+        <h2 id="quota-list-heading">{t('kiro_quota.title')}</h2>
+        <div className={styles.headerActions}>
+          {filteredFiles.length > ITEMS_PER_PAGE && (
+            <div className={styles.viewModeToggle}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className={`${styles.viewModeButton} ${
+                  effectiveViewMode === 'paged' ? styles.viewModeButtonActive : ''
+                }`}
+                aria-pressed={effectiveViewMode === 'paged'}
+                onClick={() => setViewMode('paged')}
+              >
+                {t('auth_files.view_mode_paged')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className={`${styles.viewModeButton} ${
+                  effectiveViewMode === 'all' ? styles.viewModeButtonActive : ''
+                }`}
+                aria-pressed={effectiveViewMode === 'all'}
+                onClick={() => {
+                  if (filteredFiles.length > MAX_SHOW_ALL_THRESHOLD) {
+                    setShowTooManyWarning(true);
+                  } else {
+                    setViewMode('all');
+                  }
+                }}
+              >
+                {t('auth_files.view_mode_all')}
+              </Button>
+            </div>
+          )}
           <Button
-            variant="secondary"
+            variant="primary"
             size="sm"
             className={styles.refreshAllButton}
             onClick={handleRefresh}
-            disabled={disabled || isRefreshing}
+            disabled={disabled || isRefreshing || filteredFiles.length === 0}
             loading={isRefreshing}
-            title={t('quota_management.refresh_all_credentials')}
-            aria-label={t('quota_management.refresh_all_credentials')}
+            aria-label={refreshLabel}
           >
             {!isRefreshing && <IconRefreshCw size={16} />}
-            {t('quota_management.refresh_all_credentials')}
+            {refreshLabel}
           </Button>
         </div>
-      }
-    >
-      {filteredFiles.length === 0 ? (
-        <EmptyState
-          title={t(`${config.i18nPrefix}.empty_title`)}
-          description={t(`${config.i18nPrefix}.empty_desc`)}
-        />
+      </div>
+      {loading && filteredFiles.length === 0 ? (
+        <p className={styles.quotaMessage} role="status">
+          {t('common.loading')}
+        </p>
+      ) : filteredFiles.length === 0 ? (
+        <div className={styles.empty}>
+          <EmptyState
+            title={t(`${config.i18nPrefix}.empty_title`)}
+            description={t(`${config.i18nPrefix}.empty_desc`)}
+          />
+          <Link className="btn btn-secondary btn-sm" to="/oauth">
+            {t('auth_files.connect_kiro')}
+          </Link>
+        </div>
       ) : (
         <>
-          <div ref={gridRef} className={config.gridClassName}>
+          <div className={styles.columnHeadings} aria-hidden="true">
+            <span>{t('quota_management.account')}</span>
+            <span>{t('quota_management.usage')}</span>
+          </div>
+          <ul className={styles.accountList}>
             {pageItems.map((item) => (
-              <QuotaCard
+              <QuotaAccountRow
                 key={item.name}
                 item={item}
                 quota={quota[item.name]}
-                resolvedTheme={resolvedTheme}
                 i18nPrefix={config.i18nPrefix}
-                cardIdleMessageKey={config.cardIdleMessageKey}
-                cardClassName={config.cardClassName}
-                defaultType={config.type}
                 canRefresh={!disabled && !item.disabled}
                 onRefresh={() => void refreshQuotaForFile(item)}
                 renderQuotaItems={config.renderQuotaItems}
               />
             ))}
-          </div>
+          </ul>
           {filteredFiles.length > pageSize && effectiveViewMode === 'paged' && (
             <div className={styles.pagination}>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={goToPrev}
-                disabled={currentPage <= 1}
-              >
+              <Button variant="secondary" size="sm" onClick={goToPrev} disabled={currentPage <= 1}>
                 {t('auth_files.pagination_prev')}
               </Button>
               <div className={styles.pageInfo}>
                 {t('auth_files.pagination_info', {
                   current: currentPage,
                   total: totalPages,
-                  count: filteredFiles.length
+                  count: filteredFiles.length,
                 })}
               </div>
               <Button
@@ -382,6 +400,6 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
           </div>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

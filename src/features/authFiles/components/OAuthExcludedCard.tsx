@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import styles from '@/pages/AuthFilesPage.module.scss';
@@ -20,14 +19,17 @@ export function OAuthExcludedCard(props: OAuthExcludedCardProps) {
   const { disableControls, excludedError, excluded, onAdd, onEdit, onDelete } = props;
 
   return (
-    <Card
-      title={t('oauth_excluded.title')}
-      extra={
-        <Button size="sm" onClick={onAdd} disabled={disableControls || excludedError === 'unsupported'}>
+    <section className={styles.ruleSection}>
+      <header className={styles.ruleSectionHeader}>
+        <h3>{t('oauth_excluded.title')}</h3>
+        <Button
+          size="sm"
+          onClick={onAdd}
+          disabled={disableControls || excludedError === 'unsupported'}
+        >
           {t('oauth_excluded.add')}
         </Button>
-      }
-    >
+      </header>
       {excludedError === 'unsupported' ? (
         <EmptyState
           title={t('oauth_excluded.upgrade_required_title')}
@@ -59,7 +61,6 @@ export function OAuthExcludedCard(props: OAuthExcludedCardProps) {
           ))}
         </div>
       )}
-    </Card>
+    </section>
   );
 }
-

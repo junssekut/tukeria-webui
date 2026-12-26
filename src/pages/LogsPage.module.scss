@@ -86,6 +86,8 @@
 
 .logCard {
   display: flex;
+  padding-block: 0;
+  border-top: 0;
   flex-direction: column;
   flex: 1;
   min-height: 0;
@@ -178,10 +180,8 @@
   flex-direction: column;
   gap: 8px;
   flex: 1 1 100%;
-  padding: 8px 10px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
+  padding-block: 8px;
+  border-block: 1px solid var(--border-color);
 }
 
 .filterChipGroup {
@@ -341,8 +341,7 @@
 
 .logPanel {
   background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
+  border-block: 1px solid var(--border-color);
   flex: 1 1 auto;
   min-height: 280px;
   max-height: calc(100vh - 320px);
@@ -547,8 +546,9 @@
 }
 
 .requestIdBadge {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
-    'Courier New', monospace;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
   font-size: 11px;
   color: #0891b2;
   background: rgba(8, 145, 178, 0.1);
@@ -682,10 +682,6 @@
     }
   }
 
-  .logCard {
-    padding: $spacing-md;
-  }
-
   .logRow {
     padding: 8px 10px;
     font-size: 12px;
@@ -732,10 +728,6 @@
       min-height: 0;
       max-height: calc(100vh - 220px);
     }
-  }
-
-  .logCard {
-    padding: $spacing-sm;
   }
 
   .logRow {

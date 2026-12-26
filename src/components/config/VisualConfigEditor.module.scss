@@ -47,15 +47,16 @@
   }
 
   :global(.item-list) {
-    gap: 8px;
+    gap: 0;
     margin-top: 8px;
   }
 
   :global(.item-row) {
-    border-radius: 8px;
-    padding: 12px;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0;
     background: transparent;
-    border-color: var(--border-color);
   }
 
   :global(.item-row .item-meta) {
@@ -129,47 +130,10 @@
   transform: none;
 }
 
-.overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  padding: 0 0 18px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.overviewHeader {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-
-  @include mobile {
-    align-items: stretch;
-  }
-}
-
-.overviewMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.overviewPill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 9px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.overviewPillWarning {
+.validationWarning {
   color: var(--warning-text);
-  border-color: var(--warning-border);
-  background: var(--warning-bg);
+  font-size: 13px;
+  margin: 0;
 }
 
 .workspace {
@@ -192,16 +156,17 @@
     z-index: 4;
     display: block;
     margin-bottom: 4px;
-    background: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
+    background: var(--bg-secondary);
   }
 }
 
 .mobileSectionNavScroller {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  overflow: visible;
-  padding: 2px 0 8px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  border-bottom: 1px solid var(--border-color);
+  scrollbar-width: thin;
 }
 
 .mobileSectionNavButton {
@@ -209,32 +174,29 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-width: 0;
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--bg-primary);
+  flex: none;
+  min-height: 40px;
+  padding: 7px 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
   text-align: left;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
 }
 
 .mobileSectionNavButtonActive {
-  border-color: var(--text-primary);
-  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-}
-
-.mobileSectionNavIndex {
-  color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
+  border-bottom-color: var(--primary-color);
+  color: var(--primary-color);
 }
 
 .mobileSectionNavLabel {
-  color: var(--text-primary);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .mobileSectionNavBadge {
@@ -265,58 +227,40 @@
 }
 
 .sidebarRail {
-  padding: 0 0 12px;
   border-bottom: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+  background: var(--bg-secondary);
 }
 
 .navList {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   min-width: 0;
-
-  @include tablet {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .navButton {
   @include button-reset;
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 9px 11px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
+  min-height: 41px;
+  padding: 6px 9px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
   text-align: left;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
 
   &:hover {
-    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
   }
 }
 
 .navButtonActive {
-  border-color: var(--text-primary);
-  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-}
-
-.navIndex {
-  min-width: 24px;
-  padding-top: 2px;
-  color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  flex: 0 0 auto;
+  border-bottom-color: var(--primary-color);
+  color: var(--primary-color);
 }
 
 .navMain {
@@ -345,14 +289,12 @@
   align-items: center;
   justify-content: center;
   width: 16px;
-  color: var(--text-secondary);
   flex: 0 0 auto;
 }
 
 .navLabel {
-  color: var(--text-primary);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 620;
   line-height: 1.25;
 }
 
@@ -424,11 +366,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
-  min-height: 74px;
-  padding: 14px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: transparent;
+  min-height: 63px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
 
   @include mobile {
     grid-template-columns: minmax(0, 1fr);
@@ -500,10 +440,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: transparent;
+  padding-block: 16px;
+  border-top: 1px solid var(--border-color);
 }
 
 .subsectionHeader {
@@ -545,10 +483,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-secondary) 64%, transparent);
+  padding-block: 14px;
+  border-top: 1px solid var(--border-color);
 }
 
 .ruleCardHeader {
@@ -579,12 +515,9 @@
 }
 
 .emptyState {
-  border: 1px dashed var(--border-color);
-  border-radius: 8px;
-  padding: 16px;
+  padding-block: 12px;
   color: var(--text-secondary);
-  text-align: center;
-  background: transparent;
+  font-size: 13px;
 }
 
 .stringList {

@@ -3,7 +3,6 @@
  */
 
 export { QuotaSection } from './QuotaSection';
-export { QuotaCard } from './QuotaCard';
 export { useQuotaLoader } from './useQuotaLoader';
 export {
   ANTIGRAVITY_CONFIG,

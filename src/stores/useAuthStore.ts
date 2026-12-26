@@ -8,6 +8,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { AuthState, LoginCredentials, ConnectionStatus, ServerRuntimeKind } from '@/types';
 import { STORAGE_KEY_AUTH } from '@/utils/constants';
 import { obfuscatedStorage } from '@/services/storage/secureStorage';
+import { getTabSession, setTabSession } from '@/services/storage/tabSession';
 import { apiClient } from '@/services/api/client';
 import { versionApi } from '@/services/api/version';
 import { useConfigStore } from './useConfigStore';
@@ -64,16 +65,20 @@ export const useAuthStore = create<AuthStoreState>()(
         restoreSessionPromise = (async () => {
           obfuscatedStorage.migratePlaintextKeys(['apiBase', 'apiUrl', 'managementKey']);
 
-          const wasLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+          const tabSession = getTabSession();
+          const wasLoggedIn = Boolean(tabSession) || localStorage.getItem('isLoggedIn') === 'true';
           const legacyBase =
             obfuscatedStorage.getItem<string>('apiBase') ||
             obfuscatedStorage.getItem<string>('apiUrl', { encrypt: true });
           const legacyKey = obfuscatedStorage.getItem<string>('managementKey');
 
           const { apiBase, managementKey, rememberPassword } = get();
-          const resolvedBase = normalizeApiBase(apiBase || legacyBase || detectApiBaseFromLocation());
-          const resolvedKey = managementKey || legacyKey || '';
-          const resolvedRememberPassword = rememberPassword || Boolean(managementKey) || Boolean(legacyKey);
+          const resolvedBase = normalizeApiBase(
+            tabSession?.apiBase || apiBase || legacyBase || detectApiBaseFromLocation()
+          );
+          const resolvedKey = tabSession?.managementKey || managementKey || legacyKey || '';
+          const resolvedRememberPassword =
+            !tabSession && (rememberPassword || Boolean(managementKey) || Boolean(legacyKey));
 
           set({
             apiBase: resolvedBase,
@@ -137,6 +142,7 @@ export const useAuthStore = create<AuthStoreState>()(
             connectionError: null,
             ...(runtimeKind !== 'unknown' ? { serverRuntimeKind: runtimeKind } : {})
           });
+          setTabSession(rememberPassword ? null : { apiBase, managementKey });
           if (rememberPassword) {
             localStorage.setItem('isLoggedIn', 'true');
           } else {
@@ -160,6 +166,7 @@ export const useAuthStore = create<AuthStoreState>()(
       // 登出
       logout: () => {
         restoreSessionPromise = null;
+        setTabSession(null);
         useConfigStore.getState().clearCache();
         useModelsStore.getState().clearCache();
         set({
@@ -253,6 +260,18 @@ export const useAuthStore = create<AuthStoreState>()(
     }
   )
 );
+
+export function hasStoredSession() {
+  if (getTabSession()) return true;
+  try {
+    return (
+      localStorage.getItem('isLoggedIn') === 'true' &&
+      Boolean(useAuthStore.getState().managementKey || obfuscatedStorage.getItem('managementKey'))
+    );
+  } catch {
+    return false;
+  }
+}
 
 // 监听全局未授权事件
 if (typeof window !== 'undefined') {

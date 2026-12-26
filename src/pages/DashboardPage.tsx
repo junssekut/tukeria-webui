@@ -1,40 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  IconKey,
-  IconBot,
-  IconFileText,
-  IconSatellite
-} from '@/components/ui/icons';
 import { useAuthStore, useConfigStore, useModelsStore } from '@/stores';
-import { apiKeysApi, providersApi, authFilesApi } from '@/services/api';
+import { apiKeysApi } from '@/services/api';
+import { LiveWire } from '@/features/dashboard/components/LiveWire';
+import { ThroughputChart } from '@/features/dashboard/components/ThroughputChart';
+import { useDashboardTraffic } from '@/features/dashboard/useDashboardTraffic';
 import styles from './DashboardPage.module.scss';
 
 interface QuickStat {
   label: string;
   value: number | string;
-  icon: React.ReactNode;
   path: string;
   loading?: boolean;
   sublabel?: string;
-}
-
-interface ProviderStats {
-  gemini: number | null;
-  codex: number | null;
-  claude: number | null;
-  openai: number | null;
-}
-
-type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night';
-
-function getTimeOfDay(): TimeOfDay {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return 'morning';
-  if (hour >= 12 && hour < 17) return 'afternoon';
-  if (hour >= 17 && hour < 21) return 'evening';
-  return 'night';
 }
 
 export function DashboardPage() {
@@ -43,47 +22,21 @@ export function DashboardPage() {
   const serverVersion = useAuthStore((state) => state.serverVersion);
   const serverBuildDate = useAuthStore((state) => state.serverBuildDate);
   const apiBase = useAuthStore((state) => state.apiBase);
+  const sample = useDashboardTraffic(apiBase, connectionStatus === 'connected');
+  const traffic = sample?.traffic;
   const config = useConfigStore((state) => state.config);
 
   const models = useModelsStore((state) => state.models);
   const modelsLoading = useModelsStore((state) => state.loading);
   const fetchModelsFromStore = useModelsStore((state) => state.fetchModels);
 
-  const [stats, setStats] = useState<{
-    apiKeys: number | null;
-    authFiles: number | null;
-  }>({
-    apiKeys: null,
-    authFiles: null
-  });
-
-  const [providerStats, setProviderStats] = useState<ProviderStats>({
-    gemini: null,
-    codex: null,
-    claude: null,
-    openai: null
-  });
-
-  const [loading, setLoading] = useState(true);
-
-  // Time-of-day state for dynamic greeting
-  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(getTimeOfDay);
-  const [currentTime, setCurrentTime] = useState(() => new Date());
+  const [managementKeys, setManagementKeys] = useState<number | null>(null);
 
   const apiKeysCache = useRef<string[]>([]);
 
   useEffect(() => {
     apiKeysCache.current = [];
   }, [apiBase, config?.apiKeys]);
-
-  // Update time every 60 seconds
-  useEffect(() => {
-    const id = setInterval(() => {
-      setTimeOfDay(getTimeOfDay());
-      setCurrentTime(new Date());
-    }, 60_000);
-    return () => clearInterval(id);
-  }, []);
 
   const normalizeApiKeyList = (input: unknown): string[] => {
     if (!Array.isArray(input)) return [];
@@ -148,100 +101,43 @@ export function DashboardPage() {
   }, [connectionStatus, apiBase, resolveApiKeysForModels, fetchModelsFromStore]);
 
   useEffect(() => {
-    const fetchStats = async () => {
-      setLoading(true);
-      try {
-        const [keysRes, filesRes, geminiRes, codexRes, claudeRes, openaiRes] = await Promise.allSettled([
-          apiKeysApi.list(),
-          authFilesApi.list(),
-          providersApi.getGeminiKeys(),
-          providersApi.getCodexConfigs(),
-          providersApi.getClaudeConfigs(),
-          providersApi.getOpenAIProviders()
-        ]);
-
-        setStats({
-          apiKeys: keysRes.status === 'fulfilled' ? keysRes.value.length : null,
-          authFiles: filesRes.status === 'fulfilled' ? filesRes.value.files.length : null
-        });
-
-        setProviderStats({
-          gemini: geminiRes.status === 'fulfilled' ? geminiRes.value.length : null,
-          codex: codexRes.status === 'fulfilled' ? codexRes.value.length : null,
-          claude: claudeRes.status === 'fulfilled' ? claudeRes.value.length : null,
-          openai: openaiRes.status === 'fulfilled' ? openaiRes.value.length : null
-        });
-      } finally {
-        setLoading(false);
+    if (connectionStatus !== 'connected') return;
+    let active = true;
+    void apiKeysApi.list().then(
+      (keys) => {
+        if (active) setManagementKeys(keys.length);
+      },
+      () => {
+        if (active) setManagementKeys(null);
       }
+    );
+    void fetchModels();
+    return () => {
+      active = false;
     };
-
-    if (connectionStatus === 'connected') {
-      fetchStats();
-      fetchModels();
-    } else {
-      setLoading(false);
-    }
   }, [connectionStatus, fetchModels]);
-
-  // Calculate total provider keys only when all provider stats are available.
-  const providerStatsReady =
-    providerStats.gemini !== null &&
-    providerStats.codex !== null &&
-    providerStats.claude !== null &&
-    providerStats.openai !== null;
-  const hasProviderStats =
-    providerStats.gemini !== null ||
-    providerStats.codex !== null ||
-    providerStats.claude !== null ||
-    providerStats.openai !== null;
-  const totalProviderKeys = providerStatsReady
-    ? (providerStats.gemini ?? 0) +
-      (providerStats.codex ?? 0) +
-      (providerStats.claude ?? 0) +
-      (providerStats.openai ?? 0)
-    : 0;
 
   const quickStats: QuickStat[] = [
     {
-      label: t('dashboard.management_keys'),
-      value: stats.apiKeys ?? '-',
-      icon: <IconKey size={24} />,
-      path: '/config',
-      loading: loading && stats.apiKeys === null,
-      sublabel: t('nav.config_management')
-    },
-    {
-      label: t('nav.ai_providers'),
-      value: loading ? '-' : providerStatsReady ? totalProviderKeys : '-',
-      icon: <IconBot size={24} />,
-      path: '/ai-providers',
-      loading: loading,
-      sublabel: hasProviderStats
-        ? t('dashboard.provider_keys_detail', {
-            gemini: providerStats.gemini ?? '-',
-            codex: providerStats.codex ?? '-',
-            claude: providerStats.claude ?? '-',
-            openai: providerStats.openai ?? '-'
-          })
-        : undefined
-    },
-    {
       label: t('nav.auth_files'),
-      value: stats.authFiles ?? '-',
-      icon: <IconFileText size={24} />,
+      value: sample?.authFileCount ?? '—',
       path: '/auth-files',
-      loading: loading && stats.authFiles === null,
-      sublabel: t('dashboard.oauth_credentials')
+      loading: !sample && connectionStatus === 'connected',
+      sublabel: t('dashboard.oauth_credentials'),
     },
     {
       label: t('dashboard.available_models'),
       value: modelsLoading ? '-' : models.length,
-      icon: <IconSatellite size={24} />,
       path: '/system',
       loading: modelsLoading,
-      sublabel: t('dashboard.available_models_desc')
-    }
+      sublabel: t('dashboard.available_models_desc'),
+    },
+    {
+      label: t('dashboard.management_keys'),
+      value: managementKeys ?? '—',
+      path: '/config',
+      sublabel: t('nav.config_management'),
+    },
   ];
 
   const routingStrategyRaw = config?.routingStrategy?.trim() || '';
@@ -260,125 +156,154 @@ export function DashboardPage() {
         ? styles.configBadgeFillFirst
         : styles.configBadgeUnknown;
 
-  // Derived time-based values
-  const greetingKey = `dashboard.greeting_${timeOfDay}`;
-  const caringKey = `dashboard.caring_${timeOfDay}`;
+  const connectionLabel = t(
+    connectionStatus === 'connected'
+      ? 'common.connected_status'
+      : connectionStatus === 'connecting'
+        ? 'common.connecting_status'
+        : 'common.disconnected_status'
+  );
 
-  const formattedDate = currentTime.toLocaleDateString(i18n.language, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  });
-
-  const formattedTime = currentTime.toLocaleTimeString(i18n.language, {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const windowHours = Math.floor((traffic?.windowMinutes ?? 0) / 60);
+  const windowMinutes = (traffic?.windowMinutes ?? 0) % 60;
+  const window = windowHours
+    ? t(windowMinutes ? 'dashboard.window_hm' : 'dashboard.window_h', {
+        hours: windowHours,
+        minutes: windowMinutes,
+      })
+    : t('dashboard.window_m', { minutes: windowMinutes });
+  const successRate = traffic?.successRate;
+  const versionLabel = serverVersion ? `v${serverVersion.trim().replace(/^[vV]+/, '')}` : null;
+  const formatCount = (value: number) => value.toLocaleString(i18n.language);
 
   return (
     <div className={styles.dashboard}>
-      {/* Decorative background orbs */}
-      <div className={styles.backgroundOrbs} aria-hidden="true">
-        <div className={styles.orb1} />
-        <div className={styles.orb2} />
-      </div>
-
-      {/* Hero welcome section */}
       <section className={styles.hero}>
-        <span className={styles.heroWatermark} aria-hidden="true">
-          OVERVIEW
-        </span>
         <div className={styles.heroContent}>
-          <span className={styles.heroGreeting}>{t(greetingKey)}</span>
-          <h1 className={styles.heroTitle}>{t('dashboard.welcome_back')}</h1>
-          <p className={styles.heroCaring}>{t(caringKey)}</p>
+          {versionLabel && <span className={styles.trafficMeta}>{versionLabel}</span>}
+          <h1 className={styles.heroTitle}>{t('dashboard.title')}</h1>
+          <span className={styles.connectionStatus}>
+            <span className={styles.statusDot} data-status={connectionStatus} aria-hidden="true" />
+            {connectionLabel}
+          </span>
+          <div className={styles.heroActions}>
+            <Link to="/oauth" className={styles.primaryAction}>
+              {t('auth_login.kiro_oauth_title')}
+            </Link>
+            <Link to="/quota" className={styles.quietLink}>
+              {t('nav.quota_management')} <span aria-hidden="true">→</span>
+            </Link>
+            <Link to="/logs" className={styles.quietLink}>
+              {t('nav.logs')} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </div>
-        <div className={styles.heroMeta}>
-          <div className={styles.dateTimeBlock}>
-            <span className={styles.time}>{formattedTime}</span>
-            <span className={styles.date}>{formattedDate}</span>
+        <div className={styles.connectionCard}>
+          <div className={styles.connectionHeader}>
+            <h2>{t('dashboard.hero_requests_label')}</h2>
           </div>
-          <div className={styles.connectionPill}>
-            <span
-              className={`${styles.statusDot} ${
-                connectionStatus === 'connected'
-                  ? styles.connected
-                  : connectionStatus === 'connecting'
-                    ? styles.connecting
-                    : styles.disconnected
-              }`}
-            />
-            <span className={styles.pillText}>
-              {serverVersion
-                ? `v${serverVersion.trim().replace(/^[vV]+/, '')}`
-                : t(
-                    connectionStatus === 'connected'
-                      ? 'common.connected'
-                      : connectionStatus === 'connecting'
-                        ? 'common.connecting'
-                        : 'common.disconnected'
-                  )}
-            </span>
-          </div>
-          {serverBuildDate && (
-            <span className={styles.buildDate}>
-              {new Date(serverBuildDate).toLocaleDateString(i18n.language)}
-            </span>
-          )}
+          <span className={styles.requestTotal}>
+            {traffic?.buckets.length ? formatCount(traffic.total) : sample ? '—' : '…'}
+          </span>
+          {traffic?.buckets.length ? (
+            <>
+              <p className={styles.trafficMeta}>{t('dashboard.hero_window_meta', { window })}</p>
+              <LiveWire
+                className={styles.requestSpark}
+                points={traffic.buckets.map(({ success, failed }) => success + failed)}
+                ariaLabel={t('dashboard.hero_spark_label', { window })}
+              />
+              <div className={styles.requestLegend}>
+                <span>
+                  {t('stats.success')} <strong>{formatCount(traffic.totalSuccess)}</strong>
+                </span>
+                <span>
+                  {t('stats.failure')} <strong>{formatCount(traffic.totalFailure)}</strong>
+                </span>
+              </div>
+            </>
+          ) : null}
         </div>
       </section>
 
-      {/* Bento stats grid */}
-      <section className={styles.statsSection}>
-        <h2 className={styles.sectionHeading}>{t('dashboard.system_overview')}</h2>
-        <div className={styles.bentoGrid}>
-          {quickStats.map((stat, index) => (
-            <Link
-              key={stat.path}
-              to={stat.path}
-              className={`${styles.bentoCard} ${index === 0 ? styles.bentoLarge : ''}`}
-              style={{ animationDelay: `${index * 80}ms` }}
-            >
-              <div className={styles.bentoIcon}>{stat.icon}</div>
-              <div className={styles.bentoContent}>
-                <span className={styles.bentoValue}>
-                  {stat.loading ? '...' : stat.value}
+      <section aria-label={t('dashboard.system_overview')}>
+        <div className={styles.metrics}>
+          <div className={styles.metric}>
+            <span className={styles.metricLabel}>{t('dashboard.success_rate')}</span>
+            <span className={styles.metricValue}>
+              {successRate == null
+                ? '—'
+                : (successRate / 100).toLocaleString(i18n.language, {
+                    style: 'percent',
+                    maximumFractionDigits: 1,
+                  })}
+            </span>
+            {successRate != null && (
+              <span className={styles.successMeter} aria-hidden="true">
+                <span style={{ width: `${successRate}%` }} />
+              </span>
+            )}
+          </div>
+          {quickStats.map((stat) => (
+            <Link key={stat.path} to={stat.path} className={styles.metric} aria-busy={stat.loading}>
+              <span className={styles.metricLabel}>
+                {stat.label}{' '}
+                <span className={styles.metricArrow} aria-hidden="true">
+                  ↗
                 </span>
-                <span className={styles.bentoLabel}>{stat.label}</span>
-                {stat.sublabel && !stat.loading && (
-                  <span className={styles.bentoSublabel}>{stat.sublabel}</span>
-                )}
-              </div>
+              </span>
+              <span className={styles.metricValue}>{stat.loading ? '…' : stat.value}</span>
+              {stat.sublabel && !stat.loading && (
+                <span className={styles.metricDetail}>{stat.sublabel}</span>
+              )}
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Config pills section */}
+      {traffic && (
+        <section>
+          <h2 className={styles.sectionHeading}>{t('dashboard.traffic_title')}</h2>
+          {sample?.partial && traffic.buckets.length > 0 && (
+            <p className={styles.trafficNote}>{t('dashboard.traffic_partial')}</p>
+          )}
+          <ThroughputChart traffic={traffic} />
+        </section>
+      )}
+
       {config && (
         <section className={styles.configSection}>
           <h2 className={styles.sectionHeading}>{t('dashboard.current_config')}</h2>
           <div className={styles.configPillGrid}>
             <div className={styles.configPill}>
               <span className={styles.configPillLabel}>{t('basic_settings.debug_enable')}</span>
-              <span className={`${styles.configPillValue} ${config.debug ? styles.on : styles.off}`}>
+              <span
+                className={`${styles.configPillValue} ${config.debug ? styles.on : styles.off}`}
+              >
                 {config.debug ? t('common.yes') : t('common.no')}
               </span>
             </div>
             <div className={styles.configPill}>
-              <span className={styles.configPillLabel}>{t('basic_settings.logging_to_file_enable')}</span>
-              <span className={`${styles.configPillValue} ${config.loggingToFile ? styles.on : styles.off}`}>
+              <span className={styles.configPillLabel}>
+                {t('basic_settings.logging_to_file_enable')}
+              </span>
+              <span
+                className={`${styles.configPillValue} ${config.loggingToFile ? styles.on : styles.off}`}
+              >
                 {config.loggingToFile ? t('common.yes') : t('common.no')}
               </span>
             </div>
             <div className={styles.configPill}>
-              <span className={styles.configPillLabel}>{t('basic_settings.retry_count_label')}</span>
+              <span className={styles.configPillLabel}>
+                {t('basic_settings.retry_count_label')}
+              </span>
               <span className={styles.configPillValue}>{config.requestRetry ?? 0}</span>
             </div>
             <div className={styles.configPill}>
               <span className={styles.configPillLabel}>{t('basic_settings.ws_auth_enable')}</span>
-              <span className={`${styles.configPillValue} ${config.wsAuth ? styles.on : styles.off}`}>
+              <span
+                className={`${styles.configPillValue} ${config.wsAuth ? styles.on : styles.off}`}
+              >
                 {config.wsAuth ? t('common.yes') : t('common.no')}
               </span>
             </div>
@@ -390,7 +315,9 @@ export function DashboardPage() {
             </div>
             {config.proxyUrl && (
               <div className={`${styles.configPill} ${styles.configPillWide}`}>
-                <span className={styles.configPillLabel}>{t('basic_settings.proxy_url_label')}</span>
+                <span className={styles.configPillLabel}>
+                  {t('basic_settings.proxy_url_label')}
+                </span>
                 <span className={styles.configPillMono}>{config.proxyUrl}</span>
               </div>
             )}
@@ -400,6 +327,29 @@ export function DashboardPage() {
           </Link>
         </section>
       )}
+      <section className={styles.connectionSection}>
+        <div className={styles.connectionHeader}>
+          <h2>{t('connection.title')}</h2>
+        </div>
+        <dl className={styles.connectionDetails}>
+          <div>
+            <dt>{t('connection.server_address')}</dt>
+            <dd>{apiBase || '—'}</dd>
+          </div>
+          {serverVersion && (
+            <div>
+              <dt>{t('footer.api_version')}</dt>
+              <dd>{versionLabel}</dd>
+            </div>
+          )}
+          {serverBuildDate && (
+            <div>
+              <dt>{t('footer.build_date')}</dt>
+              <dd>{new Date(serverBuildDate).toLocaleDateString(i18n.language)}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
     </div>
   );
 }

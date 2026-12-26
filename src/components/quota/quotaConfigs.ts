@@ -96,8 +96,7 @@ import {
   isXaiFile,
 } from '@/utils/quota';
 import { normalizeAuthIndex } from '@/utils/authIndex';
-import type { QuotaRenderHelpers } from './QuotaCard';
-import styles from '@/pages/QuotaPage.module.scss';
+import type { QuotaRenderHelpers } from './QuotaAccountRow';
 
 type QuotaUpdater<T> = T | ((prev: T) => T);
 
@@ -138,7 +137,6 @@ export interface QuotaStore {
 export interface QuotaConfig<TState, TData> {
   type: QuotaType;
   i18nPrefix: string;
-  cardIdleMessageKey?: string;
   filterFn: (file: AuthFileItem) => boolean;
   fetchQuota: (file: AuthFileItem, t: TFunction) => Promise<TData>;
   storeSelector: (state: QuotaStore) => Record<string, TState>;
@@ -146,10 +144,6 @@ export interface QuotaConfig<TState, TData> {
   buildLoadingState: () => TState;
   buildSuccessState: (data: TData) => TState;
   buildErrorState: (message: string, status?: number) => TState;
-  cardClassName: string;
-  controlsClassName: string;
-  controlClassName: string;
-  gridClassName: string;
   renderQuotaItems: (quota: TState, t: TFunction, helpers: QuotaRenderHelpers) => ReactNode;
 }
 
@@ -1164,7 +1158,6 @@ export const CLAUDE_CONFIG: QuotaConfig<
 > = {
   type: 'claude',
   i18nPrefix: 'claude_quota',
-  cardIdleMessageKey: 'quota_management.card_idle_hint',
   filterFn: (file) => isClaudeFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchClaudeQuota,
   storeSelector: (state) => state.claudeQuota,
@@ -1182,17 +1175,12 @@ export const CLAUDE_CONFIG: QuotaConfig<
     error: message,
     errorStatus: status,
   }),
-  cardClassName: styles.claudeCard,
-  controlsClassName: styles.claudeControls,
-  controlClassName: styles.claudeControl,
-  gridClassName: styles.claudeGrid,
   renderQuotaItems: renderClaudeItems,
 };
 
 export const ANTIGRAVITY_CONFIG: QuotaConfig<AntigravityQuotaState, AntigravityQuotaGroup[]> = {
   type: 'antigravity',
   i18nPrefix: 'antigravity_quota',
-  cardIdleMessageKey: 'quota_management.card_idle_hint',
   filterFn: (file) => isAntigravityFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchAntigravityQuota,
   storeSelector: (state) => state.antigravityQuota,
@@ -1205,10 +1193,6 @@ export const ANTIGRAVITY_CONFIG: QuotaConfig<AntigravityQuotaState, AntigravityQ
     error: message,
     errorStatus: status,
   }),
-  cardClassName: styles.antigravityCard,
-  controlsClassName: styles.antigravityControls,
-  controlClassName: styles.antigravityControl,
-  gridClassName: styles.antigravityGrid,
   renderQuotaItems: renderAntigravityItems,
 };
 
@@ -1218,7 +1202,6 @@ export const CODEX_CONFIG: QuotaConfig<
 > = {
   type: 'codex',
   i18nPrefix: 'codex_quota',
-  cardIdleMessageKey: 'quota_management.card_idle_hint',
   filterFn: (file) => isCodexFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchCodexQuota,
   storeSelector: (state) => state.codexQuota,
@@ -1235,10 +1218,6 @@ export const CODEX_CONFIG: QuotaConfig<
     error: message,
     errorStatus: status,
   }),
-  cardClassName: styles.codexCard,
-  controlsClassName: styles.codexControls,
-  controlClassName: styles.codexControl,
-  gridClassName: styles.codexGrid,
   renderQuotaItems: renderCodexItems,
 };
 
@@ -1255,7 +1234,6 @@ export const GEMINI_CLI_CONFIG: QuotaConfig<
 > = {
   type: 'gemini-cli',
   i18nPrefix: 'gemini_cli_quota',
-  cardIdleMessageKey: 'quota_management.card_idle_hint',
   filterFn: (file) =>
     isGeminiCliFile(file) && !isRuntimeOnlyAuthFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchGeminiCliQuota,
@@ -1288,10 +1266,6 @@ export const GEMINI_CLI_CONFIG: QuotaConfig<
     error: message,
     errorStatus: status,
   }),
-  cardClassName: styles.geminiCliCard,
-  controlsClassName: styles.geminiCliControls,
-  controlClassName: styles.geminiCliControl,
-  gridClassName: styles.geminiCliGrid,
   renderQuotaItems: renderGeminiCliItems,
 };
 
@@ -1521,7 +1495,6 @@ const renderXaiItems = (
 export const KIMI_CONFIG: QuotaConfig<KimiQuotaState, KimiQuotaRow[]> = {
   type: 'kimi',
   i18nPrefix: 'kimi_quota',
-  cardIdleMessageKey: 'quota_management.card_idle_hint',
   filterFn: (file) => isKimiFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchKimiQuota,
   storeSelector: (state) => state.kimiQuota,
@@ -1534,10 +1507,6 @@ export const KIMI_CONFIG: QuotaConfig<KimiQuotaState, KimiQuotaRow[]> = {
     error: message,
     errorStatus: status,
   }),
-  cardClassName: styles.kimiCard,
-  controlsClassName: styles.kimiControls,
-  controlClassName: styles.kimiControl,
-  gridClassName: styles.kimiGrid,
   renderQuotaItems: renderKimiItems,
 };
 
@@ -1725,7 +1694,8 @@ const renderKiroItems = (
         : used > 0
           ? 0
           : null;
-    const percentLabel = remaining === null ? '--' : `${remaining}%`;
+    const percentLabel =
+      remaining === null ? '—' : t('kiro_quota.remaining_percent', { percent: remaining });
     const rowLabel = row.labelKey
       ? t(row.labelKey, (row.labelParams ?? {}) as Record<string, string | number>)
       : (row.label ?? '');
@@ -1768,7 +1738,6 @@ const renderKiroItems = (
 export const KIRO_CONFIG: QuotaConfig<KiroQuotaState, KiroFetchResult> = {
   type: 'kiro',
   i18nPrefix: 'kiro_quota',
-  cardIdleMessageKey: 'quota_management.card_idle_hint',
   filterFn: (file) => isKiroFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchKiroQuota,
   storeSelector: (state) => state.kiroQuota,
@@ -1787,17 +1756,12 @@ export const KIRO_CONFIG: QuotaConfig<KiroQuotaState, KiroFetchResult> = {
     error: message,
     errorStatus: status,
   }),
-  cardClassName: styles.kiroCard,
-  controlsClassName: styles.kiroControls,
-  controlClassName: styles.kiroControl,
-  gridClassName: styles.kiroGrid,
   renderQuotaItems: renderKiroItems,
 };
 
 export const XAI_CONFIG: QuotaConfig<XaiQuotaState, XaiBillingSummary> = {
   type: 'xai',
   i18nPrefix: 'xai_quota',
-  cardIdleMessageKey: 'quota_management.card_idle_hint',
   filterFn: (file) => isXaiFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchXaiQuota,
   storeSelector: (state) => state.xaiQuota,
@@ -1810,9 +1774,5 @@ export const XAI_CONFIG: QuotaConfig<XaiQuotaState, XaiBillingSummary> = {
     error: message,
     errorStatus: status,
   }),
-  cardClassName: styles.xaiCard,
-  controlsClassName: styles.xaiControls,
-  controlClassName: styles.xaiControl,
-  gridClassName: styles.xaiGrid,
   renderQuotaItems: renderXaiItems,
 };

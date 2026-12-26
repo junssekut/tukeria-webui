@@ -1,41 +1,43 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuthStore } from '@/stores';
+import { useTranslation } from 'react-i18next';
+import { hasStoredSession, useAuthStore } from '@/stores/useAuthStore';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 
 export function ProtectedRoute({ children }: { children: ReactElement }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const managementKey = useAuthStore((state) => state.managementKey);
-  const apiBase = useAuthStore((state) => state.apiBase);
-  const checkAuth = useAuthStore((state) => state.checkAuth);
-  const [checking, setChecking] = useState(false);
+  const restoreSession = useAuthStore((state) => state.restoreSession);
+  const [restoring, setRestoring] = useState(
+    () => !useAuthStore.getState().isAuthenticated && hasStoredSession()
+  );
 
   useEffect(() => {
-    const tryRestore = async () => {
-      if (!isAuthenticated && managementKey && apiBase) {
-        setChecking(true);
-        try {
-          await checkAuth();
-        } finally {
-          setChecking(false);
-        }
-      }
-    };
-    tryRestore();
-  }, [apiBase, isAuthenticated, managementKey, checkAuth]);
+    if (!restoring) return;
+    let active = true;
 
-  if (checking) {
+    void restoreSession()
+      .catch(() => false)
+      .then(() => {
+        if (active) setRestoring(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [restoreSession, restoring]);
+
+  if (isAuthenticated) return children;
+
+  if (restoring) {
     return (
-      <div className="main-content">
+      <main className="main-content" aria-busy="true">
         <LoadingSpinner />
-      </div>
+        <span>{t('common.connecting_status')}</span>
+      </main>
     );
   }
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
-  }
-
-  return children;
+  return <Navigate to="/login" replace state={{ from: location }} />;
 }

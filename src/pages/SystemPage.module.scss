@@ -3,59 +3,54 @@
 }
 
 .pageTitle {
-  font-size: 28px;
-  font-weight: 700;
+  margin: 0 0 $spacing-xl;
   color: var(--text-primary);
-  margin: 0 0 $spacing-xl 0;
+  font-size: clamp(32px, 5vw, 50px);
+  font-weight: 680;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: $spacing-xl;
+  gap: $spacing-lg;
 }
 
 .aboutCard {
-  overflow: hidden;
+  border-top: 0;
+  padding-top: 0;
 }
 
 .aboutHeader {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  width: 100%;
-  gap: $spacing-md;
-  padding: $spacing-lg 0 $spacing-xl;
+  gap: $spacing-sm;
+  padding-bottom: $spacing-md;
 }
 
 .aboutLogo {
-  width: 108px;
-  height: 108px;
-  border-radius: 26px;
-  object-fit: cover;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  width: 34px;
+  height: 34px;
+  flex: none;
+  object-fit: contain;
 }
 
 .aboutTitle {
-  width: min(100%, 920px);
-  font-size: clamp(28px, 4.2vw, 44px);
-  font-weight: 800;
-  line-height: 1.12;
+  font-size: clamp(16px, 2.5vw, 22px);
+  font-weight: 650;
+  line-height: 1.15;
   color: var(--text-primary);
-  letter-spacing: -0.02em;
-  text-align: center;
-  text-wrap: balance;
-  white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .aboutInfoGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: $spacing-md;
+  gap: 0 $spacing-lg;
+  border-bottom: 1px solid var(--border-color);
 
-  @media (max-width: 900px) {
+  @media (max-width: 600px) {
     grid-template-columns: 1fr;
   }
 }
@@ -63,34 +58,28 @@
 .infoTile {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-height: 120px;
-  padding: $spacing-md $spacing-lg;
-  border-radius: $radius-lg;
-  border: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-secondary) 82%, transparent);
-  text-align: left;
+  justify-content: center;
+  gap: 5px;
+  min-height: 78px;
+  padding: 12px 2px;
+  border-top: 1px solid var(--border-color);
+  text-align: start;
 }
 
 .tapTile {
-  border: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-secondary) 82%, transparent);
+  border-inline: 0;
+  border-bottom: 0;
+  background: transparent;
   color: inherit;
-  padding: $spacing-md $spacing-lg;
   cursor: pointer;
-  transition:
-    transform 0.18s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
 
   &:hover {
-    transform: translateY(-1px);
-    border-color: var(--primary-color);
-    box-shadow: 0 8px 18px rgba($primary-color, 0.18);
+    background: var(--bg-tertiary);
   }
 
-  &:active {
-    transform: translateY(0);
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
   }
 }
 
@@ -105,18 +94,17 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: $spacing-sm;
-  min-height: 40px;
 }
 
 .tileAction {
   flex-shrink: 0;
   white-space: nowrap;
-  margin: -4px -8px 0 0;
+  margin: -5px 0 -5px 0;
 }
 
 .tileValue {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 650;
   color: var(--text-primary);
   line-height: 1.25;
   word-break: break-word;
@@ -270,32 +258,27 @@
 }
 
 .quickLinks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: $spacing-md;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-color);
 }
 
 .linkCard {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
-  padding: $spacing-md $spacing-lg;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-lg;
+  gap: 11px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--border-color);
   text-decoration: none;
   color: inherit;
-  transition: all 0.2s ease;
 
   &:hover {
-    background-color: var(--bg-hover);
-    border-color: var(--primary-color);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    background: var(--bg-tertiary);
   }
 
-  &:active {
-    transform: translateY(0);
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
   }
 }
 
@@ -303,8 +286,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   border-radius: $radius-md;
   background-color: var(--primary-color);
   color: white;
@@ -345,30 +328,4 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-@media (max-width: 768px) {
-  .aboutLogo {
-    width: 92px;
-    height: 92px;
-    border-radius: 22px;
-  }
-
-  .aboutTitle {
-    width: min(100%, 24ch);
-    font-size: clamp(22px, 6.6vw, 34px);
-    font-weight: 700;
-    line-height: 1.18;
-    letter-spacing: -0.012em;
-  }
-}
-
-@media (max-width: 520px) {
-  .aboutTitle {
-    width: min(100%, 19ch);
-    font-size: clamp(20px, 7.2vw, 28px);
-    font-weight: 600;
-    line-height: 1.22;
-    letter-spacing: -0.006em;
-  }
 }

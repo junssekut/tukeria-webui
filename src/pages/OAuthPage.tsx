@@ -86,6 +86,9 @@ const PROVIDERS: { id: OAuthProvider; titleKey: string; hintKey: string; urlLabe
   { id: 'xai', titleKey: 'auth_login.xai_oauth_title', hintKey: 'auth_login.xai_oauth_hint', urlLabelKey: 'auth_login.xai_oauth_url_label', icon: { light: iconGrok, dark: iconGrokDark } }
 ];
 
+const VISIBLE_CARDS = new Set<OAuthProvider | 'vertex'>(['kiro']);
+const visibleProviders = PROVIDERS.filter((provider) => VISIBLE_CARDS.has(provider.id));
+
 const CALLBACK_SUPPORTED: OAuthProvider[] = [
   'codex',
   'anthropic',
@@ -522,7 +525,7 @@ export function OAuthPage() {
       <h1 className={styles.pageTitle}>{t('nav.oauth', { defaultValue: 'OAuth' })}</h1>
 
       <div className={styles.content}>
-        {PROVIDERS.map((provider) => {
+        {visibleProviders.map((provider) => {
           const state = states[provider.id] || {};
           const canSubmitCallback = CALLBACK_SUPPORTED.includes(provider.id) && Boolean(state.url);
           const loginButtonLabel =
@@ -532,304 +535,304 @@ export function OAuthPage() {
           const statusBadgeClassName = [
             'status-badge',
             state.status === 'success' ? 'success' : '',
-            state.status === 'error' ? 'error' : ''
+            state.status === 'error' ? 'error' : '',
           ]
             .filter(Boolean)
             .join(' ');
           return (
-            <div key={provider.id}>
-              <Card
-                title={
-                  <span className={styles.cardTitle}>
-                    <img
-                      src={getIcon(provider.icon, resolvedTheme)}
-                      alt=""
-                      className={styles.cardTitleIcon}
+            <section key={provider.id} className={styles.providerSection}>
+              <header className={styles.providerHeading}>
+                <h2 className={styles.sectionTitle}>
+                  <img
+                    src={getIcon(provider.icon, resolvedTheme)}
+                    alt=""
+                    className={styles.cardTitleIcon}
+                  />
+                  {t(provider.titleKey)}
+                </h2>
+                <p className={styles.cardHint}>{t(provider.hintKey)}</p>
+              </header>
+              <div className={styles.cardContent}>
+                {provider.id === 'gemini-cli' && (
+                  <div className={styles.geminiProjectField}>
+                    <Input
+                      label={t('auth_login.gemini_cli_project_id_label')}
+                      hint={t('auth_login.gemini_cli_project_id_hint')}
+                      value={state.projectId || ''}
+                      error={state.projectIdError}
+                      disabled={Boolean(state.polling)}
+                      onChange={(e) =>
+                        updateProviderState(provider.id, {
+                          projectId: e.target.value,
+                          projectIdError: undefined,
+                        })
+                      }
+                      placeholder={t('auth_login.gemini_cli_project_id_placeholder')}
                     />
-                    {t(provider.titleKey)}
-                  </span>
-                }
-                extra={
+                  </div>
+                )}
+                {provider.id === 'kiro' && (
+                  <div className={styles.geminiProjectField}>
+                    <div className={styles.kiroMethodTabs}>
+                      {KIRO_LOGIN_TYPES.map((method) => (
+                        <Button
+                          key={method}
+                          className={styles.methodButton}
+                          variant="ghost"
+                          aria-pressed={getKiroLoginType(state) === method}
+                          size="sm"
+                          disabled={Boolean(state.polling)}
+                          onClick={() =>
+                            updateProviderState(provider.id, {
+                              kiroLoginType: method,
+                              usernameError: undefined,
+                            })
+                          }
+                        >
+                          {t(KIRO_METHOD_I18N[method])}
+                        </Button>
+                      ))}
+                    </div>
+                    {getKiroLoginType(state) === 'sso' && (
+                      <div className={styles.cardHintSecondary}>
+                        {t('auth_login.kiro_sso_hint')}
+                      </div>
+                    )}
+                    {getKiroLoginType(state) === 'idc' && (
+                      <>
+                        <Input
+                          label={t('auth_login.kiro_idc_start_url_label')}
+                          hint={t('auth_login.kiro_idc_start_url_hint')}
+                          value={state.idcStartURL || ''}
+                          disabled={Boolean(state.polling)}
+                          onChange={(e) =>
+                            updateProviderState(provider.id, { idcStartURL: e.target.value })
+                          }
+                          placeholder={t('auth_login.kiro_idc_start_url_placeholder')}
+                        />
+                        <Input
+                          label={t('auth_login.kiro_username_label')}
+                          hint={t('auth_login.kiro_username_hint')}
+                          value={state.username || ''}
+                          error={state.usernameError}
+                          disabled={Boolean(state.polling)}
+                          onChange={(e) =>
+                            updateProviderState(provider.id, {
+                              username: e.target.value,
+                              usernameError: undefined,
+                            })
+                          }
+                          placeholder={t('auth_login.kiro_username_placeholder')}
+                        />
+                      </>
+                    )}
+                    {getKiroLoginType(state) !== 'sso' && (
+                      <Input
+                        label={t('auth_login.kiro_region_label')}
+                        hint={t('auth_login.kiro_region_hint')}
+                        value={state.region || ''}
+                        disabled={Boolean(state.polling)}
+                        onChange={(e) =>
+                          updateProviderState(provider.id, { region: e.target.value })
+                        }
+                        placeholder={t('auth_login.kiro_region_placeholder')}
+                      />
+                    )}
+                  </div>
+                )}
+                <div className={styles.startAction}>
                   <Button onClick={() => startAuth(provider.id)} loading={state.polling}>
                     {loginButtonLabel}
                   </Button>
-                }
-              >
-                <div className={styles.cardContent}>
-                  <div className={styles.cardHint}>{t(provider.hintKey)}</div>
-                  {provider.id === 'gemini-cli' && (
-                    <div className={styles.geminiProjectField}>
-                      <Input
-                        label={t('auth_login.gemini_cli_project_id_label')}
-                        hint={t('auth_login.gemini_cli_project_id_hint')}
-                        value={state.projectId || ''}
-                        error={state.projectIdError}
-                        disabled={Boolean(state.polling)}
-                        onChange={(e) =>
-                          updateProviderState(provider.id, {
-                            projectId: e.target.value,
-                            projectIdError: undefined
-                          })
-                        }
-                        placeholder={t('auth_login.gemini_cli_project_id_placeholder')}
-                      />
-                    </div>
-                  )}
-                  {provider.id === 'kiro' && (
-                    <div className={styles.geminiProjectField}>
-                      {/* Login-type selector: AWS Builder ID, AWS IAM Identity Center, SSO. */}
-                      <div className={styles.kiroMethodTabs}>
-                        {KIRO_LOGIN_TYPES.map((method) => (
-                          <Button
-                            key={method}
-                            variant={getKiroLoginType(state) === method ? 'primary' : 'secondary'}
-                            size="sm"
-                            disabled={Boolean(state.polling)}
-                            onClick={() =>
-                              updateProviderState(provider.id, {
-                                kiroLoginType: method,
-                                usernameError: undefined
-                              })
-                            }
-                          >
-                            {t(KIRO_METHOD_I18N[method])}
-                          </Button>
-                        ))}
-                      </div>
-                      {getKiroLoginType(state) === 'sso' && (
-                        <div className={styles.cardHintSecondary}>
-                          {t('auth_login.kiro_sso_hint')}
+                </div>
+                {state.url && (
+                  <div className={styles.authUrlBox}>
+                    <div className={styles.authUrlLabel}>{t(provider.urlLabelKey)}</div>
+                    <div className={styles.authUrlValue}>{state.url}</div>
+                    {state.userCode && (
+                      <>
+                        <div className={styles.authUrlLabel}>
+                          {t('auth_login.kiro_user_code_label')}
                         </div>
-                      )}
-                      {getKiroLoginType(state) === 'idc' && (
-                        <>
-                          <Input
-                            label={t('auth_login.kiro_idc_start_url_label')}
-                            hint={t('auth_login.kiro_idc_start_url_hint')}
-                            value={state.idcStartURL || ''}
-                            disabled={Boolean(state.polling)}
-                            onChange={(e) =>
-                              updateProviderState(provider.id, { idcStartURL: e.target.value })
-                            }
-                            placeholder={t('auth_login.kiro_idc_start_url_placeholder')}
-                          />
-                          <Input
-                            label={t('auth_login.kiro_username_label')}
-                            hint={t('auth_login.kiro_username_hint')}
-                            value={state.username || ''}
-                            error={state.usernameError}
-                            disabled={Boolean(state.polling)}
-                            onChange={(e) =>
-                              updateProviderState(provider.id, {
-                                username: e.target.value,
-                                usernameError: undefined
-                              })
-                            }
-                            placeholder={t('auth_login.kiro_username_placeholder')}
-                          />
-                        </>
-                      )}
-                      {/* Region applies to the AWS OIDC flows (builder-id / idc); SSO ignores it. */}
-                      {getKiroLoginType(state) !== 'sso' && (
-                        <Input
-                          label={t('auth_login.kiro_region_label')}
-                          hint={t('auth_login.kiro_region_hint')}
-                          value={state.region || ''}
-                          disabled={Boolean(state.polling)}
-                          onChange={(e) =>
-                            updateProviderState(provider.id, { region: e.target.value })
-                          }
-                          placeholder={t('auth_login.kiro_region_placeholder')}
-                        />
-                      )}
-                    </div>
-                  )}
-                  {state.url && (
-                    <div className={styles.authUrlBox}>
-                      <div className={styles.authUrlLabel}>{t(provider.urlLabelKey)}</div>
-                      <div className={styles.authUrlValue}>{state.url}</div>
-                      {state.userCode && (
-                        <>
-                          <div className={styles.authUrlLabel}>
-                            {t('auth_login.kiro_user_code_label')}
-                          </div>
-                          <div className={styles.authUrlValue}>{state.userCode}</div>
-                        </>
-                      )}
-                      <div className={styles.authUrlActions}>
-                        <Button variant="secondary" size="sm" onClick={() => copyLink(state.url!)}>
-                          {t(getAuthKey(provider.id, 'copy_link'))}
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => window.open(state.url, '_blank', 'noopener,noreferrer')}
-                        >
-                          {t(getAuthKey(provider.id, 'open_link'))}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                  {canSubmitCallback && (
-                    <div className={styles.callbackSection}>
-                      <Input
-                        label={t(
-                          provider.id === 'xai'
-                            ? 'auth_login.xai_callback_label'
-                            : 'auth_login.oauth_callback_label'
-                        )}
-                        hint={t(
-                          provider.id === 'xai'
-                            ? 'auth_login.xai_callback_hint'
-                            : 'auth_login.oauth_callback_hint'
-                        )}
-                        value={state.callbackUrl || ''}
-                        onChange={(e) =>
-                          updateProviderState(provider.id, {
-                            callbackUrl: e.target.value,
-                            callbackStatus: undefined,
-                            callbackError: undefined
-                          })
-                        }
-                        placeholder={t(
-                          provider.id === 'xai'
-                            ? 'auth_login.xai_callback_placeholder'
-                            : 'auth_login.oauth_callback_placeholder'
-                        )}
-                      />
-                      <div className={styles.callbackActions}>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => submitCallback(provider.id)}
-                          loading={state.callbackSubmitting}
-                        >
-                          {t('auth_login.oauth_callback_button')}
-                        </Button>
-                      </div>
-                      {state.callbackStatus === 'success' && state.status === 'waiting' && (
-                        <div className="status-badge success">
-                          {t('auth_login.oauth_callback_status_success')}
-                        </div>
-                      )}
-                      {state.callbackStatus === 'error' && (
-                        <div className="status-badge error">
-                          {t('auth_login.oauth_callback_status_error')} {state.callbackError || ''}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {state.status && state.status !== 'idle' && (
-                    <div className={statusBadgeClassName}>
-                      {state.status === 'success'
-                        ? t(getAuthKey(provider.id, 'oauth_status_success'))
-                        : state.status === 'error'
-                          ? `${t(getAuthKey(provider.id, 'oauth_status_error'))} ${state.error || ''}`
-                          : t(getAuthKey(provider.id, 'oauth_status_waiting'))}
-                    </div>
-                  )}
-                  {state.status === 'success' && (
-                    <div className={styles.successActions}>
-                      <Button variant="secondary" size="sm" onClick={() => navigate('/auth-files')}>
-                        {t('auth_login.view_auth_files')}
+                        <div className={styles.authUrlValue}>{state.userCode}</div>
+                      </>
+                    )}
+                    <div className={styles.authUrlActions}>
+                      <Button variant="secondary" size="sm" onClick={() => copyLink(state.url!)}>
+                        {t(getAuthKey(provider.id, 'copy_link'))}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => window.open(state.url, '_blank', 'noopener,noreferrer')}
+                      >
+                        {t(getAuthKey(provider.id, 'open_link'))}
                       </Button>
                     </div>
-                  )}
-                </div>
-              </Card>
-            </div>
+                  </div>
+                )}
+                {canSubmitCallback && (
+                  <div className={styles.callbackSection}>
+                    <Input
+                      label={t(
+                        provider.id === 'xai'
+                          ? 'auth_login.xai_callback_label'
+                          : 'auth_login.oauth_callback_label'
+                      )}
+                      hint={t(
+                        provider.id === 'xai'
+                          ? 'auth_login.xai_callback_hint'
+                          : 'auth_login.oauth_callback_hint'
+                      )}
+                      value={state.callbackUrl || ''}
+                      onChange={(e) =>
+                        updateProviderState(provider.id, {
+                          callbackUrl: e.target.value,
+                          callbackStatus: undefined,
+                          callbackError: undefined,
+                        })
+                      }
+                      placeholder={t(
+                        provider.id === 'xai'
+                          ? 'auth_login.xai_callback_placeholder'
+                          : 'auth_login.oauth_callback_placeholder'
+                      )}
+                    />
+                    <div className={styles.callbackActions}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => submitCallback(provider.id)}
+                        loading={state.callbackSubmitting}
+                      >
+                        {t('auth_login.oauth_callback_button')}
+                      </Button>
+                    </div>
+                    {state.callbackStatus === 'success' && state.status === 'waiting' && (
+                      <div className="status-badge success">
+                        {t('auth_login.oauth_callback_status_success')}
+                      </div>
+                    )}
+                    {state.callbackStatus === 'error' && (
+                      <div className="status-badge error">
+                        {t('auth_login.oauth_callback_status_error')} {state.callbackError || ''}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {state.status && state.status !== 'idle' && (
+                  <div className={statusBadgeClassName}>
+                    {state.status === 'success'
+                      ? t(getAuthKey(provider.id, 'oauth_status_success'))
+                      : state.status === 'error'
+                        ? `${t(getAuthKey(provider.id, 'oauth_status_error'))} ${state.error || ''}`
+                        : t(getAuthKey(provider.id, 'oauth_status_waiting'))}
+                  </div>
+                )}
+                {state.status === 'success' && (
+                  <div className={styles.successActions}>
+                    <Button variant="secondary" size="sm" onClick={() => navigate('/auth-files')}>
+                      {t('auth_login.view_auth_files')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </section>
           );
         })}
 
-        {/* Vertex JSON 登录 */}
-        <Card
-          title={
-            <span className={styles.cardTitle}>
-              <img src={iconVertex} alt="" className={styles.cardTitleIcon} />
-              {t('vertex_import.title')}
-            </span>
-          }
-          extra={
-            <Button onClick={handleVertexImport} loading={vertexState.loading}>
-              {t('vertex_import.import_button')}
-            </Button>
-          }
-        >
-          <div className={styles.cardContent}>
-            <div className={styles.cardHint}>{t('vertex_import.description')}</div>
-            <Input
-              label={t('vertex_import.location_label')}
-              hint={t('vertex_import.location_hint')}
-              value={vertexState.location}
-              onChange={(e) =>
-                setVertexState((prev) => ({
-                  ...prev,
-                  location: e.target.value
-                }))
-              }
-              placeholder={t('vertex_import.location_placeholder')}
-            />
-            <div className={styles.formItem}>
-              <label className={styles.formItemLabel}>{t('vertex_import.file_label')}</label>
-              <div className={styles.filePicker}>
-                <Button variant="secondary" size="sm" onClick={handleVertexFilePick}>
-                  {t('vertex_import.choose_file')}
-                </Button>
-                <div
-                  className={`${styles.fileName} ${
-                    vertexState.fileName ? '' : styles.fileNamePlaceholder
-                  }`.trim()}
-                >
-                  {vertexState.fileName || t('vertex_import.file_placeholder')}
-                </div>
-              </div>
-              <div className={styles.cardHintSecondary}>{t('vertex_import.file_hint')}</div>
-              <input
-                ref={vertexFileInputRef}
-                type="file"
-                accept=".json,application/json"
-                style={{ display: 'none' }}
-                onChange={handleVertexFileChange}
+        {VISIBLE_CARDS.has('vertex') && (
+          <Card
+            title={
+              <span className={styles.cardTitle}>
+                <img src={iconVertex} alt="" className={styles.cardTitleIcon} />
+                {t('vertex_import.title')}
+              </span>
+            }
+            extra={
+              <Button onClick={handleVertexImport} loading={vertexState.loading}>
+                {t('vertex_import.import_button')}
+              </Button>
+            }
+          >
+            <div className={styles.cardContent}>
+              <div className={styles.cardHint}>{t('vertex_import.description')}</div>
+              <Input
+                label={t('vertex_import.location_label')}
+                hint={t('vertex_import.location_hint')}
+                value={vertexState.location}
+                onChange={(e) =>
+                  setVertexState((prev) => ({
+                    ...prev,
+                    location: e.target.value,
+                  }))
+                }
+                placeholder={t('vertex_import.location_placeholder')}
               />
-            </div>
-            {vertexState.error && (
-              <div className="status-badge error">
-                {vertexState.error}
-              </div>
-            )}
-            {vertexState.result && (
-              <div className={styles.connectionBox}>
-                <div className={styles.connectionLabel}>{t('vertex_import.result_title')}</div>
-                <div className={styles.keyValueList}>
-                  {vertexState.result.projectId && (
-                    <div className={styles.keyValueItem}>
-                      <span className={styles.keyValueKey}>{t('vertex_import.result_project')}</span>
-                      <span className={styles.keyValueValue}>{vertexState.result.projectId}</span>
-                    </div>
-                  )}
-                  {vertexState.result.email && (
-                    <div className={styles.keyValueItem}>
-                      <span className={styles.keyValueKey}>{t('vertex_import.result_email')}</span>
-                      <span className={styles.keyValueValue}>{vertexState.result.email}</span>
-                    </div>
-                  )}
-                  {vertexState.result.location && (
-                    <div className={styles.keyValueItem}>
-                      <span className={styles.keyValueKey}>{t('vertex_import.result_location')}</span>
-                      <span className={styles.keyValueValue}>{vertexState.result.location}</span>
-                    </div>
-                  )}
-                  {vertexState.result.authFile && (
-                    <div className={styles.keyValueItem}>
-                      <span className={styles.keyValueKey}>{t('vertex_import.result_file')}</span>
-                      <span className={styles.keyValueValue}>{vertexState.result.authFile}</span>
-                    </div>
-                  )}
+              <div className={styles.formItem}>
+                <label className={styles.formItemLabel}>{t('vertex_import.file_label')}</label>
+                <div className={styles.filePicker}>
+                  <Button variant="secondary" size="sm" onClick={handleVertexFilePick}>
+                    {t('vertex_import.choose_file')}
+                  </Button>
+                  <div
+                    className={`${styles.fileName} ${
+                      vertexState.fileName ? '' : styles.fileNamePlaceholder
+                    }`.trim()}
+                  >
+                    {vertexState.fileName || t('vertex_import.file_placeholder')}
+                  </div>
                 </div>
+                <div className={styles.cardHintSecondary}>{t('vertex_import.file_hint')}</div>
+                <input
+                  ref={vertexFileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  style={{ display: 'none' }}
+                  onChange={handleVertexFileChange}
+                />
               </div>
-            )}
-          </div>
-        </Card>
+              {vertexState.error && <div className="status-badge error">{vertexState.error}</div>}
+              {vertexState.result && (
+                <div className={styles.connectionBox}>
+                  <div className={styles.connectionLabel}>{t('vertex_import.result_title')}</div>
+                  <div className={styles.keyValueList}>
+                    {vertexState.result.projectId && (
+                      <div className={styles.keyValueItem}>
+                        <span className={styles.keyValueKey}>
+                          {t('vertex_import.result_project')}
+                        </span>
+                        <span className={styles.keyValueValue}>{vertexState.result.projectId}</span>
+                      </div>
+                    )}
+                    {vertexState.result.email && (
+                      <div className={styles.keyValueItem}>
+                        <span className={styles.keyValueKey}>
+                          {t('vertex_import.result_email')}
+                        </span>
+                        <span className={styles.keyValueValue}>{vertexState.result.email}</span>
+                      </div>
+                    )}
+                    {vertexState.result.location && (
+                      <div className={styles.keyValueItem}>
+                        <span className={styles.keyValueKey}>
+                          {t('vertex_import.result_location')}
+                        </span>
+                        <span className={styles.keyValueValue}>{vertexState.result.location}</span>
+                      </div>
+                    )}
+                    {vertexState.result.authFile && (
+                      <div className={styles.keyValueItem}>
+                        <span className={styles.keyValueKey}>{t('vertex_import.result_file')}</span>
+                        <span className={styles.keyValueValue}>{vertexState.result.authFile}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   );

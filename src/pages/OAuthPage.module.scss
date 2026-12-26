@@ -16,8 +16,11 @@
 }
 
 .pageTitle {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: clamp(34px, 5vw, 50px);
+  font-weight: 680;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
   color: var(--text-primary);
   margin: 0 0 $spacing-xl 0;
 }
@@ -28,10 +31,55 @@
   gap: $spacing-xl;
 }
 
+.providerSection {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.85fr) minmax(0, 1.4fr);
+  gap: $spacing-xl clamp(24px, 6vw, 80px);
+  align-items: start;
+  padding-block: clamp(22px, 4vw, 40px);
+  border-block: 1px solid var(--border-color);
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: $spacing-lg;
+  }
+}
+
+.providerHeading {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  min-width: 0;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  margin: 0;
+  font-size: clamp(19px, 2.4vw, 24px);
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.startAction {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 2px;
+
+  :global(.btn) {
+    min-height: 40px;
+    font-size: 14px;
+  }
+}
+
 .cardContent {
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
+  min-width: 0;
 
   :global(.form-group) {
     margin-bottom: 0;
@@ -109,14 +157,13 @@
 
 .callbackActions {
   display: flex;
-  gap: $spacing-md;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
 }
 
 .authUrlBox {
-  background: var(--bg-secondary);
-  border: 1px dashed var(--border-color);
-  border-radius: $radius-md;
-  padding: $spacing-md;
+  border-top: 1px solid var(--border-color);
+  padding-top: $spacing-md;
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
@@ -152,6 +199,11 @@
 }
 
 .geminiProjectField {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  min-width: 0;
+
   :global(.form-group) {
     margin-top: 0;
     margin-bottom: 0;
@@ -170,8 +222,22 @@
 .kiroMethodTabs {
   display: flex;
   flex-wrap: wrap;
-  gap: $spacing-sm;
-  margin-bottom: $spacing-sm;
+  gap: $spacing-xs;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: $spacing-xs;
+}
+
+.methodButton:global(.btn.btn-ghost) {
+  min-height: 36px;
+  padding-inline: 8px;
+  font-size: 13px;
+  text-align: start;
+
+  &[aria-pressed='true'] {
+    background: var(--primary-8);
+    color: var(--primary-active);
+    font-weight: 650;
+  }
 }
 
 .formItem {

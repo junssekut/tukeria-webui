@@ -6,7 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties
+  type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { IconChevronDown } from './icons';
@@ -23,6 +23,8 @@ interface SelectProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  dropdownClassName?: string;
+  dropdownMinWidth?: number;
   disabled?: boolean;
   ariaLabel?: string;
   ariaLabelledBy?: string;
@@ -39,20 +41,24 @@ const DROPDOWN_Z_INDEX = 2010;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-const resolveDropdownStyle = (element: HTMLElement): CSSProperties => {
+const resolveDropdownStyle = (element: HTMLElement, minWidth: number): CSSProperties => {
   const rect = element.getBoundingClientRect();
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
-  const width = Math.min(rect.width, Math.max(0, viewportWidth - VIEWPORT_MARGIN * 2));
+  const width = Math.min(
+    Math.max(rect.width, minWidth),
+    Math.max(0, viewportWidth - VIEWPORT_MARGIN * 2)
+  );
+  const preferredLeft =
+    rect.left + width > viewportWidth - VIEWPORT_MARGIN ? rect.right - width : rect.left;
   const left = clamp(
-    rect.left,
+    preferredLeft,
     VIEWPORT_MARGIN,
     Math.max(VIEWPORT_MARGIN, viewportWidth - width - VIEWPORT_MARGIN)
   );
   const spaceBelow = viewportHeight - rect.bottom - VIEWPORT_MARGIN - DROPDOWN_OFFSET;
   const spaceAbove = rect.top - VIEWPORT_MARGIN - DROPDOWN_OFFSET;
-  const direction =
-    spaceBelow >= DROPDOWN_MAX_HEIGHT || spaceBelow >= spaceAbove ? 'down' : 'up';
+  const direction = spaceBelow >= DROPDOWN_MAX_HEIGHT || spaceBelow >= spaceAbove ? 'down' : 'up';
   const maxHeight = Math.max(
     0,
     Math.min(DROPDOWN_MAX_HEIGHT, direction === 'down' ? spaceBelow : spaceAbove)
@@ -65,7 +71,7 @@ const resolveDropdownStyle = (element: HTMLElement): CSSProperties => {
         left,
         width,
         maxHeight,
-        zIndex: DROPDOWN_Z_INDEX
+        zIndex: DROPDOWN_Z_INDEX,
       }
     : {
         position: 'fixed',
@@ -73,7 +79,7 @@ const resolveDropdownStyle = (element: HTMLElement): CSSProperties => {
         left,
         width,
         maxHeight,
-        zIndex: DROPDOWN_Z_INDEX
+        zIndex: DROPDOWN_Z_INDEX,
       };
 };
 
@@ -83,6 +89,8 @@ export function Select({
   onChange,
   placeholder,
   className,
+  dropdownClassName,
+  dropdownMinWidth = 0,
   disabled = false,
   ariaLabel,
   ariaLabelledBy,
@@ -115,8 +123,8 @@ export function Select({
 
   const updateDropdownStyle = useCallback(() => {
     if (!wrapRef.current) return;
-    setDropdownStyle(resolveDropdownStyle(wrapRef.current));
-  }, []);
+    setDropdownStyle(resolveDropdownStyle(wrapRef.current, dropdownMinWidth));
+  }, [dropdownMinWidth]);
 
   const scheduleDropdownStyleUpdate = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -169,9 +177,18 @@ export function Select({
     };
   }, [isOpen, scheduleDropdownStyleUpdate, updateDropdownStyle]);
 
-  const selectedIndex = useMemo(() => options.findIndex((option) => option.value === value), [options, value]);
+  const selectedIndex = useMemo(
+    () => options.findIndex((option) => option.value === value),
+    [options, value]
+  );
   const resolvedHighlightedIndex =
-    highlightedIndex >= 0 ? highlightedIndex : selectedIndex >= 0 ? selectedIndex : options.length > 0 ? 0 : -1;
+    highlightedIndex >= 0
+      ? highlightedIndex
+      : selectedIndex >= 0
+        ? selectedIndex
+        : options.length > 0
+          ? 0
+          : -1;
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
   const displayText = selected?.label ?? placeholder ?? '';
   const isPlaceholder = !selected && placeholder;
@@ -256,43 +273,43 @@ export function Select({
 
   useEffect(() => {
     if (!isOpen || resolvedHighlightedIndex < 0) return;
-    const highlightedOption = document.getElementById(`${selectId}-option-${resolvedHighlightedIndex}`);
+    const highlightedOption = document.getElementById(
+      `${selectId}-option-${resolvedHighlightedIndex}`
+    );
     highlightedOption?.scrollIntoView({ block: 'nearest' });
   }, [isOpen, resolvedHighlightedIndex, selectId]);
 
   const dropdown =
-    isOpen && dropdownStyle
-      ? (
-          <div
-            ref={dropdownRef}
-            className={styles.dropdown}
-            id={listboxId}
-            role="listbox"
-            aria-label={ariaLabel}
-            style={dropdownStyle}
-          >
-            {options.map((opt, index) => {
-              const active = opt.value === value;
-              const highlighted = index === resolvedHighlightedIndex;
-              return (
-                <button
-                  key={opt.value}
-                  id={`${selectId}-option-${index}`}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  className={`${styles.option} ${active ? styles.optionActive : ''} ${highlighted ? styles.optionHighlighted : ''}`.trim()}
-                  onMouseEnter={() => setHighlightedIndex(index)}
-                  onKeyDown={handleKeyDown}
-                  onClick={() => commitSelection(index)}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        )
-      : null;
+    isOpen && dropdownStyle ? (
+      <div
+        ref={dropdownRef}
+        className={dropdownClassName ? `${styles.dropdown} ${dropdownClassName}` : styles.dropdown}
+        id={listboxId}
+        role="listbox"
+        aria-label={ariaLabel}
+        style={dropdownStyle}
+      >
+        {options.map((opt, index) => {
+          const active = opt.value === value;
+          const highlighted = index === resolvedHighlightedIndex;
+          return (
+            <button
+              key={opt.value}
+              id={`${selectId}-option-${index}`}
+              type="button"
+              role="option"
+              aria-selected={active}
+              className={`${styles.option} ${active ? styles.optionActive : ''} ${highlighted ? styles.optionHighlighted : ''}`.trim()}
+              onMouseEnter={() => setHighlightedIndex(index)}
+              onKeyDown={handleKeyDown}
+              onClick={() => commitSelection(index)}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
 
   return (
     <>
@@ -327,7 +344,8 @@ export function Select({
           </span>
         </button>
       </div>
-      {dropdown && (typeof document === 'undefined' ? dropdown : createPortal(dropdown, document.body))}
+      {dropdown &&
+        (typeof document === 'undefined' ? dropdown : createPortal(dropdown, document.body))}
     </>
   );
 }

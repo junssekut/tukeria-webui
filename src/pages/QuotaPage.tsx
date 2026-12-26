@@ -1,30 +1,20 @@
-/**
- * Quota management page - coordinates the three quota sections.
- */
-
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
+import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAuthStore } from '@/stores';
-import { authFilesApi, configFileApi } from '@/services/api';
+import { authFilesApi } from '@/services/api';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { IconTimer } from '@/components/ui/icons';
-import {
-  QuotaSection,
-  ANTIGRAVITY_CONFIG,
-  CLAUDE_CONFIG,
-  CODEX_CONFIG,
-  GEMINI_CLI_CONFIG,
-  KIMI_CONFIG,
-  KIRO_CONFIG,
-  XAI_CONFIG,
-} from '@/components/quota';
+import { QuotaSection, KIRO_CONFIG } from '@/components/quota';
 import type { AuthFileItem } from '@/types';
 import styles from './QuotaPage.module.scss';
 
 export function QuotaPage() {
   const { t } = useTranslation();
+  const layer = usePageTransitionLayer();
+  const current = !layer || layer.status === 'current';
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
 
   const [files, setFiles] = useState<AuthFileItem[]>([]);
@@ -33,15 +23,6 @@ export function QuotaPage() {
   const [autoRefresh, setAutoRefresh] = useLocalStorage('quotaPage.autoRefresh', false);
 
   const disableControls = connectionStatus !== 'connected';
-
-  const loadConfig = useCallback(async () => {
-    try {
-      await configFileApi.fetchConfigYaml();
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : t('notification.refresh_failed');
-      setError((prev) => prev || errorMessage);
-    }
-  }, [t]);
 
   const loadFiles = useCallback(async () => {
     setLoading(true);
@@ -57,22 +38,19 @@ export function QuotaPage() {
     }
   }, [t]);
 
-  const handleHeaderRefresh = useCallback(async () => {
-    await Promise.all([loadConfig(), loadFiles()]);
-  }, [loadConfig, loadFiles]);
-
-  useHeaderRefresh(handleHeaderRefresh);
+  useHeaderRefresh(loadFiles, current);
 
   useEffect(() => {
-    loadFiles();
-    loadConfig();
-  }, [loadFiles, loadConfig]);
+    if (current) void loadFiles();
+  }, [current, loadFiles]);
 
   return (
     <div className={styles.container}>
-      <div className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>{t('quota_management.title')}</h1>
-        <p className={styles.description}>{t('quota_management.description')}</p>
+      <header className={styles.pageHeader}>
+        <div className={styles.headerCopy}>
+          <h1 className={styles.pageTitle}>{t('quota_management.title')}</h1>
+          <p className={styles.description}>{t('quota_management.description')}</p>
+        </div>
         <ToggleSwitch
           checked={autoRefresh}
           onChange={setAutoRefresh}
@@ -85,58 +63,20 @@ export function QuotaPage() {
           }
           ariaLabel={t('quota_management.auto_refresh_hint')}
         />
-      </div>
+      </header>
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      {error && (
+        <div className={styles.errorBox} role="alert">
+          {error}
+        </div>
+      )}
 
-      <QuotaSection
-        config={CLAUDE_CONFIG}
-        files={files}
-        loading={loading}
-        disabled={disableControls}
-        autoRefresh={autoRefresh}
-      />
-      <QuotaSection
-        config={ANTIGRAVITY_CONFIG}
-        files={files}
-        loading={loading}
-        disabled={disableControls}
-        autoRefresh={autoRefresh}
-      />
-      <QuotaSection
-        config={CODEX_CONFIG}
-        files={files}
-        loading={loading}
-        disabled={disableControls}
-        autoRefresh={autoRefresh}
-      />
-      <QuotaSection
-        config={XAI_CONFIG}
-        files={files}
-        loading={loading}
-        disabled={disableControls}
-        autoRefresh={autoRefresh}
-      />
-      <QuotaSection
-        config={GEMINI_CLI_CONFIG}
-        files={files}
-        loading={loading}
-        disabled={disableControls}
-        autoRefresh={autoRefresh}
-      />
-      <QuotaSection
-        config={KIMI_CONFIG}
-        files={files}
-        loading={loading}
-        disabled={disableControls}
-        autoRefresh={autoRefresh}
-      />
       <QuotaSection
         config={KIRO_CONFIG}
         files={files}
         loading={loading}
         disabled={disableControls}
-        autoRefresh={autoRefresh}
+        autoRefresh={autoRefresh && current}
       />
     </div>
   );
