@@ -41,7 +41,7 @@
     align-items: center;
     gap: 9px;
     border-radius: $radius-sm;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     font-weight: 690;
     letter-spacing: -0.025em;
 
@@ -136,7 +136,7 @@
     color: var(--text-primary);
     cursor: pointer;
     padding: 8px 10px;
-    font-size: 14px;
+    font-size: var(--font-size-md);
     font-weight: 500;
     display: flex;
     align-items: center;
@@ -162,7 +162,7 @@
   }
 
   .language-menu-check {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     line-height: 1;
   }
 
@@ -246,7 +246,7 @@
   }
 
   .theme-card-label {
-    font-size: 11px;
+    font-size: var(--font-size-2xs);
     color: var(--text-primary);
     font-weight: 500;
     white-space: nowrap;
@@ -325,7 +325,7 @@
 
   .nav-group-label {
     padding: 0 10px 4px;
-    font-size: 11px;
+    font-size: var(--font-size-2xs);
     font-weight: 540;
     color: var(--text-tertiary);
   }
@@ -360,7 +360,7 @@
     border-radius: 6px;
     border: 1px solid transparent;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     font-weight: 500;
     text-decoration: none;
     display: flex;

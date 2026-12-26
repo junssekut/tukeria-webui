@@ -20,7 +20,7 @@ export function QuotaPage() {
   const [files, setFiles] = useState<AuthFileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [autoRefresh, setAutoRefresh] = useLocalStorage('quotaPage.autoRefresh', false);
+  const [autoRefresh, setAutoRefresh] = useLocalStorage('quotaPage.autoRefreshEnabled', true);
 
   const disableControls = connectionStatus !== 'connected';
 

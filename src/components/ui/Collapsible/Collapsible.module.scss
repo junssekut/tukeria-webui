@@ -12,7 +12,7 @@
   list-style: none;
   cursor: pointer;
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--text-primary);
   display: flex;
@@ -44,7 +44,7 @@
 }
 
 .summaryHint {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted-foreground);
   font-weight: 400;
 }

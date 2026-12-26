@@ -155,13 +155,13 @@ export function AutocompleteInput({
                             color: 'var(--text-primary)',
                             display: 'flex',
                             flexDirection: 'column',
-                            fontSize: '0.9rem'
+                            fontSize: 'var(--font-size-sm)'
                         }}
                         onMouseEnter={() => setHighlightedIndex(index)}
                     >
                         <span style={{ fontWeight: 500 }}>{opt.value}</span>
                         {opt.label && opt.label !== opt.value && (
-                            <span style={{ fontSize: '0.85em', color: 'var(--text-secondary)' }}>{opt.label}</span>
+                            <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-secondary)' }}>{opt.label}</span>
                         )}
                     </div>
                 ))}

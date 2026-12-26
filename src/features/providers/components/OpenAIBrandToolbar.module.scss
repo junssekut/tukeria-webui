@@ -15,7 +15,7 @@
 }
 
 .label {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted-foreground);
   white-space: nowrap;
 }
@@ -53,7 +53,7 @@
   border: 1px solid var(--border-color);
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   cursor: pointer;
   transition: background-color $transition-fast, border-color $transition-fast;
 
@@ -98,7 +98,7 @@
   border: 1px solid var(--border-color);
   background: var(--bg-primary);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -115,7 +115,7 @@
 .filterEmpty {
   padding: 12px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted-foreground);
 }
 
@@ -141,6 +141,6 @@
 
 .filterItemLabel {
   font-family: $font-mono;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   word-break: break-all;
 }

@@ -40,7 +40,7 @@
 }
 
 .settingsHeaderHint {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
@@ -78,13 +78,13 @@
 }
 
 .settingsLabel {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .settingsDesc {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
@@ -113,7 +113,7 @@
   border: 1px solid var(--border-color);
   background-color: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   cursor: pointer;
   transition: all $transition-fast;
 
@@ -165,7 +165,7 @@
   align-items: center;
   gap: $spacing-xs;
   padding: $spacing-sm $spacing-lg;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-color);
 

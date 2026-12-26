@@ -77,7 +77,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   letter-spacing: -0.005em;
   color: var(--text-primary);
@@ -109,7 +109,7 @@
     background: transparent;
     box-shadow: none;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     transition:
       color var(--dur-hover) ease,
       background-color var(--dur-hover) ease,
@@ -178,7 +178,7 @@
 .title {
   margin: 0;
   animation: headingRise 480ms var(--ease-out-strong) 160ms both;
-  font-size: clamp(26px, 2.2vw, 32px);
+  font-size: var(--font-size-2xl);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -197,7 +197,7 @@
 
 @media (max-height: 560px) {
   .title {
-    font-size: 24px;
+    font-size: var(--font-size-xl);
   }
 }
 
@@ -300,7 +300,7 @@
 
 .splashTitle {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -308,7 +308,7 @@
 
 .splashSubtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   color: var(--text-secondary);
 }
 

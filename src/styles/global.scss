@@ -9,6 +9,15 @@
 @use './components.scss';
 @use './layout.scss';
 
+// Inter (SIL Open Font License), bundled so the single-file build works offline.
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
 body {
   background-color: var(--bg-secondary);
   color: var(--text-primary);

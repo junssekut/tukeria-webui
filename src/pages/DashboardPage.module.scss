@@ -34,7 +34,7 @@
 .heroTitle {
   margin: 0;
   color: var(--text-primary);
-  font-size: clamp(36px, 5.8cqw, 58px);
+  font-size: var(--font-size-3xl);
   font-weight: 680;
   letter-spacing: -0.045em;
   line-height: 1.05;
@@ -58,7 +58,7 @@
   min-height: 38px;
   border-radius: $radius-md;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -129,7 +129,7 @@
 
   h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     font-weight: 650;
   }
 }
@@ -139,7 +139,7 @@
   align-items: center;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .statusDot {
@@ -165,7 +165,7 @@
   margin: 0;
   padding-top: $spacing-md;
   border-top: 1px solid var(--border-color);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
   > div {
     display: flex;
@@ -188,7 +188,7 @@
 .sectionHeading {
   margin: 0 0 $spacing-md;
   color: var(--text-primary);
-  font-size: clamp(19px, 2.4cqw, 23px);
+  font-size: var(--font-size-xl);
   font-weight: 680;
   letter-spacing: -0.025em;
 }
@@ -243,7 +243,7 @@
   gap: $spacing-xs;
   width: 100%;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .metricArrow,
@@ -253,7 +253,7 @@
 
 .metricValue {
   color: var(--text-primary);
-  font-size: clamp(27px, 3.4cqw, 36px);
+  font-size: var(--font-size-2xl);
   font-weight: 675;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
@@ -261,7 +261,7 @@
 }
 
 .metricDetail {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .configPillGrid {
@@ -283,7 +283,7 @@
   gap: $spacing-xs $spacing-sm;
   padding-block: 12px;
   border-top: 1px solid var(--border-color);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .configPillWide {
@@ -332,7 +332,7 @@
 
 .requestTotal {
   color: var(--text-primary);
-  font-size: clamp(32px, 5vw, 46px);
+  font-size: var(--font-size-3xl);
   font-weight: 680;
   line-height: 1;
   letter-spacing: -0.045em;
@@ -342,7 +342,7 @@
 .trafficMeta {
   color: var(--text-tertiary);
   font-family: $font-mono;
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
 }
 
 .requestSpark {
@@ -356,7 +356,7 @@
   gap: $spacing-sm $spacing-md;
   padding-top: $spacing-sm;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   border-top: 1px solid var(--border-color);
 
   span {
@@ -385,7 +385,7 @@
 .trafficNote {
   margin-bottom: $spacing-md;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .successMeter {

@@ -50,7 +50,7 @@
   border: 1px solid var(--border-color);
   border-radius: 6px;
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.5;
   white-space: nowrap;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
@@ -131,7 +131,7 @@
 .statusRate {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   white-space: nowrap;
   padding: 2px 7px;

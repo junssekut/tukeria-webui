@@ -393,7 +393,11 @@
     "prefix_proxy_html_challenge": "下载到的是 HTML 验证页面，不是认证 JSON 对象。请重新认证或替换该认证文件后再编辑字段。",
     "prefix_proxy_saved_success": "已更新认证文件 \"{{name}}\"",
     "quota_refresh_success": "已刷新 \"{{name}}\" 的额度",
-    "quota_refresh_failed": "刷新 \"{{name}}\" 的额度失败：{{message}}"
+    "quota_refresh_failed": "刷新 \"{{name}}\" 的额度失败：{{message}}",
+    "health_status_error": "Failing",
+    "view_switch": "Layout",
+    "view_cards": "Card view",
+    "view_compact": "Compact view"
   },
   "antigravity_quota": {
     "title": "Antigravity 额度",
@@ -1152,7 +1156,12 @@
     "refresh_all_credentials": "刷新全部凭证",
     "card_idle_hint": "请使用顶部“刷新全部凭证”按钮获取最新额度。",
     "auto_refresh": "自动刷新",
-    "auto_refresh_hint": "每 60 秒自动刷新额度。"
+    "auto_refresh_hint": "每 60 秒自动刷新额度。",
+    "total_label": "Total quota",
+    "total_remaining": "remaining across all accounts",
+    "total_accounts": "{{count}} of {{total}} accounts loaded",
+    "total_amounts": "{{used}} used / {{limit}} total · {{remaining}} left",
+    "total_empty": "Quota totals appear once account quota loads."
   },
   "system_info": {
     "title": "管理中心信息",

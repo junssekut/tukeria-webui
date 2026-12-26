@@ -58,7 +58,7 @@ $field-radius: 10px;
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   line-height: 1.4;
   color: var(--text-secondary);
@@ -70,7 +70,7 @@ $field-radius: 10px;
   background: none;
   padding: 0;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   line-height: 1.4;
   color: var(--text-primary);
@@ -105,7 +105,7 @@ $field-radius: 10px;
   border: 1px solid var(--border-color);
   background: var(--login-field-bg);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .input {
@@ -155,7 +155,7 @@ $field-radius: 10px;
   font-family:
     ui-monospace, 'SF Mono', 'Cascadia Mono', 'JetBrains Mono', 'Fira Code', Menlo, Consolas,
     'Liberation Mono', monospace;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .inputWrap {
@@ -210,7 +210,7 @@ $field-radius: 10px;
 }
 
 .checkboxLabel {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -234,7 +234,7 @@ $field-radius: 10px;
   background: var(--login-submit-bg);
   color: var(--login-submit-fg);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
@@ -337,7 +337,7 @@ $field-radius: 10px;
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
   color: var(--login-error);
   animation: errorIn 200ms var(--ease-out-strong);

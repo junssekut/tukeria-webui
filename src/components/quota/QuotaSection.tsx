@@ -252,6 +252,64 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
     autoRefresh && !disabled ? QUOTA_AUTO_REFRESH_INTERVAL_MS : null
   );
 
+  // With auto-refresh on, fetch quota as soon as the account list is ready instead of
+  // waiting for the first 60s tick.
+  const autoLoadedRef = useRef(false);
+  useEffect(() => {
+    if (!autoRefresh) {
+      autoLoadedRef.current = false;
+      return;
+    }
+    if (autoLoadedRef.current || loading || disabled) return;
+    const targets = effectiveViewMode === 'all' ? filteredFiles : pageItems;
+    if (targets.length === 0) return;
+    autoLoadedRef.current = true;
+    loadQuota(targets, effectiveViewMode === 'all' ? 'all' : 'page', setLoading);
+  }, [
+    autoRefresh,
+    loading,
+    disabled,
+    effectiveViewMode,
+    filteredFiles,
+    pageItems,
+    loadQuota,
+    setLoading,
+  ]);
+
+  const totals = useMemo(() => {
+    if (!config.getTotals) return null;
+    let used = 0;
+    let limit = 0;
+    let accounts = 0;
+    filteredFiles.forEach((file) => {
+      const state = quota[file.name];
+      const result = state ? config.getTotals?.(state) : null;
+      if (!result) return;
+      used += result.used;
+      limit += result.limit;
+      accounts += 1;
+    });
+    if (accounts === 0 || limit <= 0) return null;
+    const remaining = Math.max(0, limit - used);
+    return {
+      used,
+      limit,
+      remaining,
+      accounts,
+      remainingPercent: Math.max(0, Math.min(100, (remaining / limit) * 100)),
+    };
+  }, [config, filteredFiles, quota]);
+
+  const formatAmount = (value: number) =>
+    value.toLocaleString(i18n.language, { maximumFractionDigits: 1 });
+  const totalTone = !totals
+    ? 'neutral'
+    : totals.remainingPercent >= 70
+      ? 'high'
+      : totals.remainingPercent >= 30
+        ? 'medium'
+        : 'low';
+
   const summary = [
     { label: t('quota_management.accounts'), count: filteredFiles.length, tone: 'neutral' },
     {
@@ -273,6 +331,54 @@ export function QuotaSection<TState extends QuotaStatusState, TData>({
 
   return (
     <section className={styles.accounts} aria-labelledby="quota-list-heading">
+      <div className={styles.totalPanel} data-tone={totalTone}>
+        <div className={styles.totalHeader}>
+          <span className={styles.totalLabel}>{t('quota_management.total_label')}</span>
+          {totals && (
+            <span className={styles.totalAccounts}>
+              {t('quota_management.total_accounts', {
+                count: totals.accounts,
+                total: filteredFiles.length,
+              })}
+            </span>
+          )}
+        </div>
+        {totals ? (
+          <>
+            <div className={styles.totalFigures}>
+              <span className={styles.totalPercent}>
+                {Math.round(totals.remainingPercent)}
+                <small>%</small>
+              </span>
+              <span className={styles.totalCaption}>{t('quota_management.total_remaining')}</span>
+              <span className={styles.totalAmounts}>
+                {t('quota_management.total_amounts', {
+                  used: formatAmount(totals.used),
+                  limit: formatAmount(totals.limit),
+                  remaining: formatAmount(totals.remaining),
+                })}
+              </span>
+            </div>
+            <div
+              className={styles.totalBar}
+              role="progressbar"
+              aria-label={t('quota_management.total_remaining')}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(totals.remainingPercent)}
+            >
+              <div
+                className={styles.totalBarFill}
+                style={{ width: `${totals.remainingPercent}%` }}
+              />
+            </div>
+          </>
+        ) : (
+          <p className={styles.totalEmpty}>
+            {isRefreshing ? t(`${config.i18nPrefix}.loading`) : t('quota_management.total_empty')}
+          </p>
+        )}
+      </div>
       <dl className={styles.overview}>
         {summary.map(({ label, count, tone }) => (
           <div key={tone} className={styles.overviewMetric}>

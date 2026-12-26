@@ -1,12 +1,10 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -18,31 +16,19 @@ import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { Collapsible } from '@/components/ui/Collapsible';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
 import {
-  IconChevronDown,
   IconPlus,
   IconRefreshCw,
-  IconSearch,
-  IconSlidersHorizontal,
   IconTrash2,
+  IconLayoutGrid,
+  IconList,
 } from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { copyToClipboard } from '@/utils/clipboard';
 import {
-  MAX_CARD_PAGE_SIZE,
-  MIN_CARD_PAGE_SIZE,
-  QUOTA_PROVIDER_TYPES,
   clampCardPageSize,
-  getAuthFileIcon,
-  getTypeLabel,
   hasAuthFileProblem,
   isRuntimeOnlyAuthFile,
-  normalizeProviderKey,
-  parsePriorityValue,
-  type QuotaProviderType,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
 import { AuthFileCard } from '@/features/authFiles/components/AuthFileCard';
@@ -56,12 +42,10 @@ import { useAuthFilesOauth } from '@/features/authFiles/hooks/useAuthFilesOauth'
 import { useAuthFilesPrefixProxyEditor } from '@/features/authFiles/hooks/useAuthFilesPrefixProxyEditor';
 import { useAuthFilesStatusBarCache } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import {
-  isAuthFilesSortMode,
   readAuthFilesUiState,
   readPersistedAuthFilesCompactMode,
   writeAuthFilesUiState,
   writePersistedAuthFilesCompactMode,
-  type AuthFilesSortMode,
 } from '@/features/authFiles/uiState';
 import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
 import styles from './AuthFilesPage.module.scss';
@@ -73,17 +57,36 @@ const BATCH_BAR_HIDDEN_TRANSFORM = 'translateX(-50%) translateY(56px)';
 const DEFAULT_REGULAR_PAGE_SIZE = 9;
 const DEFAULT_COMPACT_PAGE_SIZE = 12;
 
-const escapeWildcardSearchSegment = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const buildWildcardSearch = (value: string): RegExp | null => {
-  if (!value.includes('*')) return null;
-  const pattern = value.split('*').map(escapeWildcardSearchSegment).join('.*');
-  return new RegExp(pattern, 'i');
+const readInitialUiState = () => {
+  const persistedCompactMode = readPersistedAuthFilesCompactMode();
+  const persisted = readAuthFilesUiState();
+  const legacyPageSize =
+    typeof persisted?.pageSize === 'number' && Number.isFinite(persisted.pageSize)
+      ? clampCardPageSize(persisted.pageSize)
+      : null;
+  return {
+    // Compact rows are the default; the saved choice wins once the user switches.
+    compactMode: typeof persistedCompactMode === 'boolean' ? persistedCompactMode : true,
+    page:
+      typeof persisted?.page === 'number' && Number.isFinite(persisted.page)
+        ? Math.max(1, Math.round(persisted.page))
+        : 1,
+    pageSizeByMode: {
+      regular:
+        typeof persisted?.regularPageSize === 'number' && Number.isFinite(persisted.regularPageSize)
+          ? clampCardPageSize(persisted.regularPageSize)
+          : (legacyPageSize ?? DEFAULT_REGULAR_PAGE_SIZE),
+      compact:
+        typeof persisted?.compactPageSize === 'number' && Number.isFinite(persisted.compactPageSize)
+          ? clampCardPageSize(persisted.compactPageSize)
+          : (legacyPageSize ?? DEFAULT_COMPACT_PAGE_SIZE),
+    },
+  };
 };
 
 export function AuthFilesPage() {
   const { t, i18n } = useTranslation();
-  const pageSizeId = useId();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
@@ -91,21 +94,12 @@ export function AuthFilesPage() {
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.status === 'current' : true;
   const navigate = useNavigate();
 
-  const [filter, setFilter] = useState<'all' | string>('all');
-  const [problemOnly, setProblemOnly] = useState(false);
-  const [disabledOnly, setDisabledOnly] = useState(false);
-  const [compactMode, setCompactMode] = useState(false);
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSizeByMode, setPageSizeByMode] = useState({
-    regular: DEFAULT_REGULAR_PAGE_SIZE,
-    compact: DEFAULT_COMPACT_PAGE_SIZE,
-  });
-  const [pageSizeInput, setPageSizeInput] = useState('9');
+  const [initialUiState] = useState(readInitialUiState);
+  const [compactMode, setCompactMode] = useState(initialUiState.compactMode);
+  const [page, setPage] = useState(initialUiState.page);
+  const [pageSizeByMode] = useState(initialUiState.pageSizeByMode);
   const [viewMode, setViewMode] = useState<'diagram' | 'list'>('list');
-  const [sortMode, setSortMode] = useState<AuthFilesSortMode>('default');
   const [batchActionBarVisible, setBatchActionBarVisible] = useState(false);
-  const [uiStateHydrated, setUiStateHydrated] = useState(false);
   const floatingBatchActionsRef = useRef<HTMLDivElement>(null);
   const batchActionAnimationRef = useRef<AnimationPlaybackControlsWithThen | null>(null);
   const previousSelectionCountRef = useRef(0);
@@ -183,150 +177,20 @@ export function AuthFilesPage() {
   });
 
   const disableControls = connectionStatus !== 'connected';
-  const normalizedFilter = normalizeProviderKey(String(filter));
-  const quotaFilterType: QuotaProviderType | null = QUOTA_PROVIDER_TYPES.has(
-    normalizedFilter as QuotaProviderType
-  )
-    ? (normalizedFilter as QuotaProviderType)
-    : null;
   const pageSize = compactMode ? pageSizeByMode.compact : pageSizeByMode.regular;
 
-  useEffect(() => {
-    const persistedCompactMode = readPersistedAuthFilesCompactMode();
-    if (typeof persistedCompactMode === 'boolean') {
-      setCompactMode(persistedCompactMode);
-    }
-
-    const persisted = readAuthFilesUiState();
-    if (persisted) {
-      if (typeof persisted.filter === 'string' && persisted.filter.trim()) {
-        setFilter(normalizeProviderKey(persisted.filter));
-      }
-      if (typeof persisted.problemOnly === 'boolean') {
-        setProblemOnly(persisted.problemOnly);
-      }
-      if (typeof persisted.disabledOnly === 'boolean') {
-        setDisabledOnly(persisted.disabledOnly);
-      }
-      if (typeof persistedCompactMode !== 'boolean' && typeof persisted.compactMode === 'boolean') {
-        setCompactMode(persisted.compactMode);
-      }
-      if (typeof persisted.search === 'string') {
-        setSearch(persisted.search);
-      }
-      if (typeof persisted.page === 'number' && Number.isFinite(persisted.page)) {
-        setPage(Math.max(1, Math.round(persisted.page)));
-      }
-      const legacyPageSize =
-        typeof persisted.pageSize === 'number' && Number.isFinite(persisted.pageSize)
-          ? clampCardPageSize(persisted.pageSize)
-          : null;
-      const regularPageSize =
-        typeof persisted.regularPageSize === 'number' && Number.isFinite(persisted.regularPageSize)
-          ? clampCardPageSize(persisted.regularPageSize)
-          : (legacyPageSize ?? DEFAULT_REGULAR_PAGE_SIZE);
-      const compactPageSize =
-        typeof persisted.compactPageSize === 'number' && Number.isFinite(persisted.compactPageSize)
-          ? clampCardPageSize(persisted.compactPageSize)
-          : (legacyPageSize ?? DEFAULT_COMPACT_PAGE_SIZE);
-      setPageSizeByMode({
-        regular: regularPageSize,
-        compact: compactPageSize,
-      });
-      if (isAuthFilesSortMode(persisted.sortMode)) {
-        setSortMode(persisted.sortMode);
-      }
-    }
-
-    setUiStateHydrated(true);
-  }, []);
 
   useEffect(() => {
-    if (!uiStateHydrated) return;
-
     writeAuthFilesUiState({
-      filter,
-      problemOnly,
-      disabledOnly,
       compactMode,
-      search,
       page,
       pageSize,
       regularPageSize: pageSizeByMode.regular,
       compactPageSize: pageSizeByMode.compact,
-      sortMode,
     });
     writePersistedAuthFilesCompactMode(compactMode);
-  }, [
-    compactMode,
-    disabledOnly,
-    filter,
-    page,
-    pageSize,
-    pageSizeByMode,
-    problemOnly,
-    search,
-    sortMode,
-    uiStateHydrated,
-  ]);
+  }, [compactMode, page, pageSize, pageSizeByMode]);
 
-  useEffect(() => {
-    setPageSizeInput(String(pageSize));
-  }, [pageSize]);
-
-  const setCurrentModePageSize = useCallback(
-    (next: number) => {
-      setPageSizeByMode((current) =>
-        compactMode ? { ...current, compact: next } : { ...current, regular: next }
-      );
-    },
-    [compactMode]
-  );
-
-  const commitPageSizeInput = (rawValue: string) => {
-    const trimmed = rawValue.trim();
-    if (!trimmed) {
-      setPageSizeInput(String(pageSize));
-      return;
-    }
-
-    const value = Number(trimmed);
-    if (!Number.isFinite(value)) {
-      setPageSizeInput(String(pageSize));
-      return;
-    }
-
-    const next = clampCardPageSize(value);
-    setCurrentModePageSize(next);
-    setPageSizeInput(String(next));
-    setPage(1);
-  };
-
-  const handlePageSizeChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const rawValue = event.currentTarget.value;
-    setPageSizeInput(rawValue);
-
-    const trimmed = rawValue.trim();
-    if (!trimmed) return;
-
-    const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed)) return;
-
-    const rounded = Math.round(parsed);
-    if (rounded < MIN_CARD_PAGE_SIZE || rounded > MAX_CARD_PAGE_SIZE) return;
-
-    setCurrentModePageSize(rounded);
-    setPage(1);
-  };
-
-  const handleSortModeChange = useCallback(
-    (value: string) => {
-      if (!isAuthFilesSortMode(value) || value === sortMode) return;
-      setSortMode(value);
-      setPage(1);
-    },
-    [sortMode]
-  );
 
   const handleHeaderRefresh = useCallback(async () => {
     await Promise.all([loadFiles(), loadExcluded(), loadModelAlias()]);
@@ -348,91 +212,14 @@ export function AuthFilesPage() {
     isCurrentLayer ? 240_000 : null
   );
 
-  const existingTypes = useMemo(() => {
-    const types = new Set<string>(['all']);
-    files.forEach((file) => {
-      const type = normalizeProviderKey(String(file.type ?? file.provider ?? ''));
-      if (type) types.add(type);
-    });
-    return Array.from(types);
-  }, [files]);
-
-  const filesMatchingStatusFilters = useMemo(
-    () =>
-      files.filter((file) => {
-        if (problemOnly && !hasAuthFileProblem(file)) return false;
-        if (disabledOnly && file.disabled !== true) return false;
-        return true;
-      }),
-    [disabledOnly, files, problemOnly]
-  );
-
-  const sortOptions = useMemo(
-    () => [
-      { value: 'default', label: t('auth_files.sort_default') },
-      { value: 'az', label: t('auth_files.sort_az') },
-      { value: 'priority', label: t('auth_files.sort_priority') },
-    ],
-    [t]
-  );
-
-  const typeCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: filesMatchingStatusFilters.length };
-    filesMatchingStatusFilters.forEach((file) => {
-      const type = normalizeProviderKey(String(file.type ?? file.provider ?? ''));
-      if (!type) return;
-      counts[type] = (counts[type] || 0) + 1;
-    });
-    return counts;
-  }, [filesMatchingStatusFilters]);
-
-  const normalizedSearch = search.trim();
-  const wildcardSearch = useMemo(() => buildWildcardSearch(normalizedSearch), [normalizedSearch]);
-
-  const filtered = useMemo(() => {
-    const normalizedTerm = normalizedSearch.toLowerCase();
-
-    return filesMatchingStatusFilters.filter((item) => {
-      const type = normalizeProviderKey(String(item.type ?? item.provider ?? ''));
-      const matchType = normalizedFilter === 'all' || type === normalizedFilter;
-      const matchSearch =
-        !normalizedSearch ||
-        [item.name, item.type, item.provider].some((value) => {
-          const content = (value || '').toString();
-          return wildcardSearch
-            ? wildcardSearch.test(content)
-            : content.toLowerCase().includes(normalizedTerm);
-        });
-      return matchType && matchSearch;
-    });
-  }, [filesMatchingStatusFilters, normalizedFilter, normalizedSearch, wildcardSearch]);
-
+  // Active credentials first, then failing, then disabled; alphabetical within each group.
   const sorted = useMemo(() => {
-    const copy = [...filtered];
-    if (sortMode === 'default') {
-      copy.sort((a, b) => {
-        const statusRank = (file: (typeof copy)[number]) =>
-          file.disabled === true ? 2 : hasAuthFileProblem(file) ? 1 : 0;
-        const rankDifference = statusRank(a) - statusRank(b);
-        if (rankDifference) return rankDifference;
-
-        const providerA = normalizeProviderKey(String(a.provider ?? a.type ?? 'unknown'));
-        const providerB = normalizeProviderKey(String(b.provider ?? b.type ?? 'unknown'));
-        const providerCompare = providerA.localeCompare(providerB);
-        if (providerCompare !== 0) return providerCompare;
-        return a.name.localeCompare(b.name);
-      });
-    } else if (sortMode === 'az') {
-      copy.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortMode === 'priority') {
-      copy.sort((a, b) => {
-        const pa = parsePriorityValue(a.priority ?? a['priority']) ?? 0;
-        const pb = parsePriorityValue(b.priority ?? b['priority']) ?? 0;
-        return pb - pa; // 高优先级排前面
-      });
-    }
-    return copy;
-  }, [filtered, sortMode]);
+    const statusRank = (file: (typeof files)[number]) =>
+      file.disabled === true ? 2 : hasAuthFileProblem(file) ? 1 : 0;
+    return [...files].sort(
+      (a, b) => statusRank(a) - statusRank(b) || a.name.localeCompare(b.name)
+    );
+  }, [files]);
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -472,7 +259,7 @@ export function AuthFilesPage() {
 
   const openExcludedEditor = useCallback(
     (provider?: string) => {
-      const providerValue = (provider || (filter !== 'all' ? String(filter) : '')).trim();
+      const providerValue = (provider || '').trim();
       const params = new URLSearchParams();
       if (providerValue) {
         params.set('provider', providerValue);
@@ -482,12 +269,12 @@ export function AuthFilesPage() {
         state: { fromAuthFiles: true },
       });
     },
-    [filter, navigate]
+    [navigate]
   );
 
   const openModelAliasEditor = useCallback(
     (provider?: string) => {
-      const providerValue = (provider || (filter !== 'all' ? String(filter) : '')).trim();
+      const providerValue = (provider || '').trim();
       const params = new URLSearchParams();
       if (providerValue) {
         params.set('provider', providerValue);
@@ -497,7 +284,7 @@ export function AuthFilesPage() {
         state: { fromAuthFiles: true },
       });
     },
-    [filter, navigate]
+    [navigate]
   );
 
   useLayoutEffect(() => {
@@ -529,10 +316,11 @@ export function AuthFilesPage() {
 
   useEffect(() => {
     selectionCountRef.current = selectionCount;
-    if (selectionCount > 0) {
-      setBatchActionBarVisible(true);
-    }
   }, [selectionCount]);
+
+  if (selectionCount > 0 && !batchActionBarVisible) {
+    setBatchActionBarVisible(true);
+  }
 
   useLayoutEffect(() => {
     if (!batchActionBarVisible) return;
@@ -599,25 +387,11 @@ export function AuthFilesPage() {
       value: files.length - disabledCount,
       tone: 'success',
     },
-    { label: t('auth_files.summary_attention'), value: problemCount, tone: 'warning' },
+    { label: t('auth_files.summary_attention'), value: problemCount, tone: 'danger' },
     { label: t('auth_files.health_status_disabled'), value: disabledCount, tone: 'muted' },
   ];
 
-  const deleteAllButtonLabel = (() => {
-    if (disabledOnly) {
-      return t('auth_files.delete_filtered_result_button');
-    }
-    if (problemOnly) {
-      return normalizedFilter === 'all'
-        ? t('auth_files.delete_problem_button')
-        : t('auth_files.delete_problem_button_with_type', {
-            type: getTypeLabel(t, normalizedFilter),
-          });
-    }
-    return normalizedFilter === 'all'
-      ? t('auth_files.delete_all_button')
-      : `${t('common.delete')} ${getTypeLabel(t, normalizedFilter)}`;
-  })();
+  const deleteAllButtonLabel = t('auth_files.delete_all_button');
 
   return (
     <div className={styles.container}>
@@ -681,112 +455,29 @@ export function AuthFilesPage() {
           </div>
         )}
 
-        <div className={styles.inventoryBar}>
-          <div className={styles.providerFilters}>
-            {existingTypes.map((type) => {
-              const active = normalizedFilter === type;
-              const icon = getAuthFileIcon(type, resolvedTheme);
-              return (
-                <button
-                  type="button"
-                  key={type}
-                  className={styles.providerFilter}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setFilter(type);
-                    setPage(1);
-                  }}
-                >
-                  {type !== 'all' && icon && <img src={icon} alt="" />}
-                  <span>{getTypeLabel(t, type)}</span>
-                  <span className={styles.filterTagCount}>{typeCounts[type] ?? 0}</span>
-                </button>
-              );
-            })}
+        <div className={styles.listHeader}>
+          <div className={styles.viewSwitch} role="group" aria-label={t('auth_files.view_switch')}>
+            {[
+              { compact: false, label: t('auth_files.view_cards'), Icon: IconLayoutGrid },
+              { compact: true, label: t('auth_files.view_compact'), Icon: IconList },
+            ].map(({ compact, label, Icon }) => (
+              <button
+                key={label}
+                type="button"
+                className={styles.viewSwitchButton}
+                aria-pressed={compactMode === compact}
+                aria-label={label}
+                title={label}
+                onClick={() => {
+                  if (compactMode === compact) return;
+                  setCompactMode(compact);
+                  setPage(1);
+                }}
+              >
+                <Icon size={16} aria-hidden="true" />
+              </button>
+            ))}
           </div>
-
-          <div className={styles.statusFilters}>
-            <button
-              type="button"
-              aria-pressed={problemOnly}
-              onClick={() => {
-                setProblemOnly(!problemOnly);
-                setPage(1);
-              }}
-            >
-              {t('auth_files.summary_attention')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={disabledOnly}
-              onClick={() => {
-                setDisabledOnly(!disabledOnly);
-                setPage(1);
-              }}
-            >
-              {t('auth_files.health_status_disabled')}
-            </button>
-          </div>
-        </div>
-
-        <div className={styles.toolbar}>
-          <div className={styles.searchField}>
-            <Input
-              type="search"
-              aria-label={t('auth_files.search_label')}
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              placeholder={t('auth_files.search_label')}
-              title={t('auth_files.search_placeholder')}
-              rightElement={
-                <IconSearch className={styles.searchIcon} size={17} aria-hidden="true" />
-              }
-            />
-          </div>
-          <div className={styles.sortField}>
-            <span aria-hidden="true">{t('auth_files.sort_label')}</span>
-            <Select
-              className={styles.sortSelect}
-              value={sortMode}
-              options={sortOptions}
-              onChange={handleSortModeChange}
-              ariaLabel={t('auth_files.sort_label')}
-              size="sm"
-            />
-          </div>
-          <details className={styles.displayOptions}>
-            <summary>
-              <IconSlidersHorizontal size={16} aria-hidden="true" />
-              {t('auth_files.display_options_label')}
-              <IconChevronDown size={14} className={styles.optionsChevron} aria-hidden="true" />
-            </summary>
-            <div className={styles.optionsPanel}>
-              <ToggleSwitch
-                checked={compactMode}
-                onChange={setCompactMode}
-                label={t('auth_files.compact_mode_label')}
-              />
-              <div className={styles.pageSize}>
-                <label htmlFor={pageSizeId}>{t('auth_files.page_size_label')}</label>
-                <input
-                  id={pageSizeId}
-                  type="number"
-                  min={MIN_CARD_PAGE_SIZE}
-                  max={MAX_CARD_PAGE_SIZE}
-                  step={1}
-                  value={pageSizeInput}
-                  onChange={handlePageSizeChange}
-                  onBlur={(event) => commitPageSizeInput(event.currentTarget.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
-                  }}
-                />
-              </div>
-            </div>
-          </details>
         </div>
 
         {loading && files.length === 0 ? (
@@ -803,7 +494,7 @@ export function AuthFilesPage() {
             )}
           />
         ) : (
-          <ul className={styles.fileList} role="list">
+          <ul className={compactMode ? styles.fileList : styles.cardGrid} role="list">
             {pageItems.map((file) => (
               <li key={file.name}>
                 <AuthFileCard
@@ -814,7 +505,7 @@ export function AuthFilesPage() {
                   disableControls={disableControls}
                   deleting={deleting}
                   statusUpdating={statusUpdating}
-                  quotaFilterType={quotaFilterType}
+                  quotaFilterType={null}
                   statusBarCache={statusBarCache}
                   onShowModels={showModels}
                   onDownload={handleDownload}
@@ -870,12 +561,12 @@ export function AuthFilesPage() {
               size="sm"
               onClick={() =>
                 handleDeleteAll({
-                  filter,
-                  problemOnly,
-                  disabledOnly,
-                  onResetFilterToAll: () => setFilter('all'),
-                  onResetProblemOnly: () => setProblemOnly(false),
-                  onResetDisabledOnly: () => setDisabledOnly(false),
+                  filter: 'all',
+                  problemOnly: false,
+                  disabledOnly: false,
+                  onResetFilterToAll: () => undefined,
+                  onResetProblemOnly: () => undefined,
+                  onResetDisabledOnly: () => undefined,
                 })
               }
               disabled={disableControls || loading || deletingAll}

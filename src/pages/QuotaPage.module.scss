@@ -26,7 +26,7 @@
 .pageTitle {
   margin: 0;
   color: var(--text-primary);
-  font-size: clamp(34px, 5vw, 50px);
+  font-size: var(--font-size-3xl);
   font-weight: 680;
   line-height: 1.05;
   letter-spacing: -0.045em;
@@ -36,7 +36,7 @@
 .description {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .autoRefreshLabel {
@@ -44,7 +44,7 @@
   align-items: center;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .accounts {
@@ -74,7 +74,7 @@
     gap: 7px;
     min-height: 20px;
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 550;
     overflow-wrap: anywhere;
   }
@@ -82,7 +82,7 @@
   dd {
     margin-top: 4px;
     color: var(--text-primary);
-    font-size: clamp(25px, 3vw, 34px);
+    font-size: var(--font-size-2xl);
     font-weight: 660;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
@@ -120,7 +120,7 @@
   border-bottom: 1px solid var(--border-color);
 
   h2 {
-    font-size: clamp(18px, 2.2vw, 23px);
+    font-size: var(--font-size-xl);
     font-weight: 660;
     letter-spacing: -0.025em;
   }
@@ -133,7 +133,6 @@
 }
 
 .viewModeButton:global(.btn.btn-sm) {
-  font-size: 12px;
 }
 
 .viewModeButtonActive:global(.btn.btn-sm) {
@@ -143,7 +142,6 @@
 }
 
 .refreshAllButton:global(.btn.btn-sm) {
-  font-size: 13px;
 
   > span {
     display: inline-flex;
@@ -165,7 +163,7 @@
 .columnHeadings {
   padding-block: 10px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 560;
 
   @container quota (max-width: 585px) {
@@ -204,7 +202,7 @@
 }
 
 .fileName {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 620;
   color: var(--text-primary);
   overflow-wrap: anywhere;
@@ -224,7 +222,6 @@
 
 .rowAction:global(.btn.btn-sm) {
   justify-self: end;
-  font-size: 12px;
 
   > span {
     display: inline-flex;
@@ -251,7 +248,7 @@
   border: 1px solid var(--failure-badge-border);
   color: var(--failure-badge-text);
   border-radius: $radius-md;
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .quotaRow {
@@ -274,7 +271,7 @@
 }
 
 .quotaModel {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -319,7 +316,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -343,13 +340,13 @@
 }
 
 .quotaMessage {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-tertiary);
   padding: 2px 0;
 }
 
 .quotaError {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--danger-color);
   background-color: rgba($error-color, 0.08);
   border: 1px solid var(--danger-color);
@@ -358,7 +355,7 @@
 }
 
 .quotaWarning {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--warning-text);
   background-color: var(--warning-bg);
   border: 1px solid var(--warning-border);
@@ -370,7 +367,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
 
@@ -389,7 +386,7 @@
   display: inline-flex;
   align-items: center;
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   padding: 2px 8px;
   border-radius: 999px;
   overflow: visible;
@@ -593,7 +590,7 @@
 }
 
 .pageInfo {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
   padding: $spacing-xs $spacing-md;
   background-color: var(--bg-secondary);
@@ -624,7 +621,113 @@
   p {
     margin: 0 0 $spacing-md 0;
     color: var(--text-primary);
-    font-size: 14px;
+    font-size: var(--font-size-md);
     line-height: 1.6;
   }
+}
+
+.totalPanel {
+  --total-accent: var(--primary-color);
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: clamp(18px, 2.5vw, 28px);
+  padding: 20px 22px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--bg-primary);
+  box-shadow: var(--shadow);
+
+  &[data-tone='high'] {
+    --total-accent: var(--success-color);
+  }
+
+  &[data-tone='medium'] {
+    --total-accent: var(--quota-medium-color, #e0aa14);
+  }
+
+  &[data-tone='low'] {
+    --total-accent: var(--danger-color);
+  }
+}
+
+.totalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.totalLabel {
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.totalAccounts {
+  color: var(--text-tertiary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.totalFigures {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.totalPercent {
+  color: var(--total-accent);
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    margin-left: 2px;
+    font-size: var(--font-size-lg);
+    letter-spacing: 0;
+  }
+}
+
+.totalCaption {
+  color: var(--text-secondary);
+  font-size: var(--font-size-md);
+  font-weight: 550;
+}
+
+.totalAmounts {
+  margin-left: auto;
+  color: var(--text-primary);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.totalBar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  overflow: hidden;
+}
+
+.totalBarFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--total-accent);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: width var(--dur-hover) var(--ease-out-strong);
+  }
+}
+
+.totalEmpty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-md);
 }

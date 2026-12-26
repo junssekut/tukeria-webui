@@ -321,33 +321,6 @@ export function VisualConfigEditor({
     sections.some((section) => section.errorCount > 0) || hasPayloadValidationErrors;
 
   useEffect(() => {
-    if (!isCurrentLayer) return undefined;
-    if (typeof IntersectionObserver === 'undefined') return undefined;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visibleEntries = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((left, right) => right.intersectionRatio - left.intersectionRatio);
-
-        if (visibleEntries.length === 0) return;
-        setActiveSectionId(visibleEntries[0].target.id as VisualSectionId);
-      },
-      {
-        rootMargin: '-18% 0px -58% 0px',
-        threshold: [0.12, 0.3, 0.55],
-      }
-    );
-
-    for (const section of sections) {
-      const element = sectionRefs.current[section.id];
-      if (element) observer.observe(element);
-    }
-
-    return () => observer.disconnect();
-  }, [isCurrentLayer, sections]);
-
-  useEffect(() => {
     if (!isCurrentLayer || !isMobile) return;
     const scroller = mobileNavScrollerRef.current;
     const button = mobileNavButtonRefs.current[activeSectionId];
@@ -370,12 +343,15 @@ export function VisualConfigEditor({
 
   const handleSectionJump = useCallback((sectionId: VisualSectionId) => {
     setActiveSectionId(sectionId);
-    sectionRefs.current[sectionId]?.scrollIntoView({
+  }, []);
+
+  // When switching sections from further down the page, bring the new section's top into view.
+  useEffect(() => {
+    sectionRefs.current[activeSectionId]?.scrollIntoView({
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       block: 'nearest',
-      inline: 'start',
     });
-  }, []);
+  }, [activeSectionId]);
 
   const navContent = (
     <nav
@@ -464,6 +440,7 @@ export function VisualConfigEditor({
         <div className={styles.sections}>
           <ConfigSection
             id="server"
+            hidden={activeSectionId !== 'server'}
             ref={(node) => {
               sectionRefs.current.server = node;
             }}
@@ -588,6 +565,7 @@ export function VisualConfigEditor({
 
           <ConfigSection
             id="auth"
+            hidden={activeSectionId !== 'auth'}
             ref={(node) => {
               sectionRefs.current.auth = node;
             }}
@@ -616,6 +594,7 @@ export function VisualConfigEditor({
 
           <ConfigSection
             id="system"
+            hidden={activeSectionId !== 'system'}
             ref={(node) => {
               sectionRefs.current.system = node;
             }}
@@ -988,6 +967,7 @@ export function VisualConfigEditor({
 
           <ConfigSection
             id="quota"
+            hidden={activeSectionId !== 'quota'}
             ref={(node) => {
               sectionRefs.current.quota = node;
             }}
@@ -1021,6 +1001,7 @@ export function VisualConfigEditor({
 
           <ConfigSection
             id="streaming"
+            hidden={activeSectionId !== 'streaming'}
             ref={(node) => {
               sectionRefs.current.streaming = node;
             }}
@@ -1121,6 +1102,7 @@ export function VisualConfigEditor({
 
           <ConfigSection
             id="payload"
+            hidden={activeSectionId !== 'payload'}
             ref={(node) => {
               sectionRefs.current.payload = node;
             }}

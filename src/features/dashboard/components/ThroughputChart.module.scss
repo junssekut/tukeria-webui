@@ -14,7 +14,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-lg;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
@@ -66,7 +66,7 @@
   position: absolute;
   right: 0;
   transform: translateY(-50%);
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -169,7 +169,7 @@
   left: 50%;
   transform: translateX(-50%);
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
   font-weight: 650;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -183,7 +183,7 @@
   margin: 0;
   display: grid;
   place-items: center;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-tertiary);
   pointer-events: none;
 }
@@ -205,7 +205,7 @@
   backdrop-filter: var(--glass-backdrop-filter);
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
   box-shadow: var(--shadow-lg);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   pointer-events: none;
   transition:
@@ -261,20 +261,20 @@
 .xTick {
   position: absolute;
   transform: translateX(-50%);
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .tableToggle {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
 
   th,
@@ -310,13 +310,13 @@
 
 .placeholderTitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .placeholderHint {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }

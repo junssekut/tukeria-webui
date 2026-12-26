@@ -145,6 +145,8 @@ export interface QuotaConfig<TState, TData> {
   buildSuccessState: (data: TData) => TState;
   buildErrorState: (message: string, status?: number) => TState;
   renderQuotaItems: (quota: TState, t: TFunction, helpers: QuotaRenderHelpers) => ReactNode;
+  // Optional: used/limit for one account, summed into the page-level total.
+  getTotals?: (quota: TState) => { used: number; limit: number } | null;
 }
 
 const resolveAntigravityProjectId = async (file: AuthFileItem): Promise<string> => {
@@ -1757,6 +1759,15 @@ export const KIRO_CONFIG: QuotaConfig<KiroQuotaState, KiroFetchResult> = {
     errorStatus: status,
   }),
   renderQuotaItems: renderKiroItems,
+  getTotals: (quota) => {
+    if (quota.status !== 'success') return null;
+    const rows = (quota.rows ?? []).filter((row) => row.limit > 0);
+    if (rows.length === 0) return null;
+    return rows.reduce(
+      (acc, row) => ({ used: acc.used + row.used, limit: acc.limit + row.limit }),
+      { used: 0, limit: 0 }
+    );
+  },
 };
 
 export const XAI_CONFIG: QuotaConfig<XaiQuotaState, XaiBillingSummary> = {

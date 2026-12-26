@@ -146,7 +146,7 @@ export function ProviderResourcePanel({
                 border: '1px solid var(--border-color)',
                 background: 'var(--bg-primary)',
                 cursor: 'pointer',
-                fontSize: 14,
+                fontSize: 'var(--font-size-md)',
               }}
             >
               <IconPlus size={16} />

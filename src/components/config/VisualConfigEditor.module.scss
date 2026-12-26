@@ -13,7 +13,7 @@
 
   :global(.form-group > label) {
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.02em;
   }
@@ -38,7 +38,7 @@
 
   :global(.hint) {
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     line-height: 1.55;
   }
 
@@ -108,7 +108,7 @@
   border: 0;
   background: none;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: var(--font-size-2xs);
   line-height: 1;
   cursor: pointer;
   opacity: 0.58;
@@ -132,7 +132,7 @@
 
 .validationWarning {
   color: var(--warning-text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   margin: 0;
 }
 
@@ -193,7 +193,7 @@
 }
 
 .mobileSectionNavLabel {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
@@ -210,7 +210,7 @@
   background: var(--warning-bg);
   border: 1px solid var(--warning-border);
   color: var(--warning-text);
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
   font-weight: 700;
 }
 
@@ -293,7 +293,7 @@
 }
 
 .navLabel {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 620;
   line-height: 1.25;
 }
@@ -309,35 +309,14 @@
   background: var(--warning-bg);
   border: 1px solid var(--warning-border);
   color: var(--warning-text);
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
   font-weight: 700;
   flex: 0 0 auto;
 }
 
 .sections {
-  display: flex;
-  gap: 0;
   width: 100%;
-  max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  align-items: stretch;
-  padding: 0 0 12px;
-  scroll-padding-left: 0;
-  scroll-snap-type: x mandatory;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-
-  @include mobile {
-    padding-bottom: 10px;
-  }
-
-  > * {
-    flex: 0 0 100%;
-    width: 100%;
-    max-width: 100%;
-  }
 }
 
 .sectionGrid {
@@ -384,14 +363,14 @@
 
 .toggleTitle {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 700;
   line-height: 1.25;
 }
 
 .toggleDescription {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.55;
 }
 
@@ -404,7 +383,7 @@
 
 .fieldLabel {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -415,7 +394,7 @@
 
 .fieldHint {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.55;
 }
 
@@ -432,7 +411,7 @@
   border-radius: 6px;
   background: var(--bg-primary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
   font-weight: 700;
 }
 
@@ -453,7 +432,7 @@
 .subsectionTitle {
   margin: 0;
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: var(--font-size-md);
   font-weight: 700;
   line-height: 1.25;
 }
@@ -461,7 +440,7 @@
 .subsectionDescription {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.6;
 }
 
@@ -497,14 +476,14 @@
 
 .ruleCardTitle {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 700;
   line-height: 1.25;
 }
 
 .blockLabel {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   line-height: 1.4;
 }
@@ -517,7 +496,7 @@
 .emptyState {
   padding-block: 12px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .stringList {

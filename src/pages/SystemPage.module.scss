@@ -5,7 +5,7 @@
 .pageTitle {
   margin: 0 0 $spacing-xl;
   color: var(--text-primary);
-  font-size: clamp(32px, 5vw, 50px);
+  font-size: var(--font-size-3xl);
   font-weight: 680;
   line-height: 1.05;
   letter-spacing: -0.045em;
@@ -37,7 +37,7 @@
 }
 
 .aboutTitle {
-  font-size: clamp(16px, 2.5vw, 22px);
+  font-size: var(--font-size-xl);
   font-weight: 650;
   line-height: 1.15;
   color: var(--text-primary);
@@ -84,7 +84,7 @@
 }
 
 .tileLabel {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -103,7 +103,7 @@
 }
 
 .tileValue {
-  font-size: 18px;
+  font-size: var(--font-size-lg);
   font-weight: 650;
   color: var(--text-primary);
   line-height: 1.25;
@@ -111,7 +111,7 @@
 }
 
 .tileSub {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-tertiary);
   line-height: 1.4;
 }
@@ -123,14 +123,14 @@
 }
 
 .sectionTitle {
-  font-size: 20px;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   color: var(--text-primary);
   margin: 0 0 $spacing-md 0;
 }
 
 .sectionDescription {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   color: var(--text-secondary);
   margin: 0 0 $spacing-md 0;
 }
@@ -177,7 +177,7 @@
   background-color: var(--bg-secondary);
   border-radius: $radius-md;
   font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 
   &:hover {
     background-color: var(--bg-hover);
@@ -223,7 +223,7 @@
 
 .modelAlias {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .versionCheck {
@@ -243,13 +243,13 @@
     border-radius: $radius-md;
 
     .label {
-      font-size: 12px;
+      font-size: var(--font-size-xs);
       color: var(--text-secondary);
       margin-bottom: $spacing-xs;
     }
 
     .version {
-      font-size: 16px;
+      font-size: var(--font-size-lg);
       font-weight: 600;
       color: var(--text-primary);
       font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
@@ -311,7 +311,7 @@
   display: flex;
   align-items: center;
   gap: $spacing-xs;
-  font-size: 15px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 2px;
@@ -323,7 +323,7 @@
 }
 
 .linkDesc {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;

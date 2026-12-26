@@ -390,7 +390,11 @@
     "quota_refresh_single": "Обновить квоту",
     "quota_refresh_hint": "Обновить квоту только для этих учётных данных",
     "quota_refresh_success": "Квота для \"{{name}}\" обновлена",
-    "quota_refresh_failed": "Не удалось обновить квоту для \"{{name}}\": {{message}}"
+    "quota_refresh_failed": "Не удалось обновить квоту для \"{{name}}\": {{message}}",
+    "health_status_error": "Failing",
+    "view_switch": "Layout",
+    "view_cards": "Card view",
+    "view_compact": "Compact view"
   },
   "antigravity_quota": {
     "title": "Квота Antigravity",
@@ -1149,7 +1153,12 @@
     "refresh_all_credentials": "Обновить все учётные данные",
     "card_idle_hint": "Используйте кнопку «Обновить все учётные данные» сверху, чтобы загрузить актуальные данные по квотам.",
     "auto_refresh": "Автообновление",
-    "auto_refresh_hint": "Автоматически обновлять квоты каждые 60 секунд."
+    "auto_refresh_hint": "Автоматически обновлять квоты каждые 60 секунд.",
+    "total_label": "Total quota",
+    "total_remaining": "remaining across all accounts",
+    "total_accounts": "{{count}} of {{total}} accounts loaded",
+    "total_amounts": "{{used}} used / {{limit}} total · {{remaining}} left",
+    "total_empty": "Quota totals appear once account quota loads."
   },
   "system_info": {
     "title": "Информация о центре управления",

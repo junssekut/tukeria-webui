@@ -5,7 +5,7 @@ import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
   IconDownload,
-  IconInfo,
+  IconAlertTriangle,
   IconModelCluster,
   IconSettings,
   IconTrash2,
@@ -19,10 +19,8 @@ import {
   normalizeUsageTotal,
   statusBarDataFromRecentRequests,
 } from '@/utils/recentRequests';
-import { formatFileSize } from '@/utils/format';
 import {
   QUOTA_PROVIDER_TYPES,
-  formatModified,
   getAuthFileIcon,
   getAuthFileStatusMessage,
   hasAuthFileProblem,
@@ -99,7 +97,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const quotaType =
     quotaFilterType && resolveQuotaType(file) === quotaFilterType ? quotaFilterType : null;
 
-  const showQuotaLayout = Boolean(quotaType) && !isRuntimeOnly && !compact;
+  const showQuotaLayout = Boolean(quotaType) && !isRuntimeOnly;
 
   const showKiroQuota = isKiroFile(file) && !isRuntimeOnly;
 
@@ -119,7 +117,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
     : file.disabled
       ? t('auth_files.health_status_disabled')
       : hasStatusWarning
-        ? t('auth_files.health_status_warning')
+        ? t('auth_files.health_status_error')
         : rawStatusMessage
           ? t('auth_files.health_status_healthy')
           : t('auth_files.status_toggle_label');
@@ -128,145 +126,76 @@ export function AuthFileCard(props: AuthFileCardProps) {
     : file.disabled
       ? styles.stateBadgeDisabled
       : hasStatusWarning
-        ? styles.stateBadgeWarning
+        ? styles.stateBadgeError
         : styles.stateBadgeActive;
 
-  return (
-    <article
-      className={`${styles.fileRow} ${compact ? styles.fileRowCompact : ''} ${selected ? styles.fileRowSelected : ''}`}
-      aria-label={file.name}
-    >
-      <div className={styles.fileIdentity}>
-        <div className={styles.cardHeader}>
-          <div
-            className={styles.providerAvatar}
-            style={{
-              backgroundColor: typeColor.bg,
-              color: typeColor.text,
-              ...(typeColor.border ? { border: typeColor.border } : {}),
-            }}
-          >
-            {providerIcon ? (
-              <img src={providerIcon} alt="" className={styles.providerAvatarImage} />
-            ) : (
-              <span className={styles.providerAvatarFallback}>
-                {typeLabel.slice(0, 1).toUpperCase()}
-              </span>
-            )}
-          </div>
-          <div className={styles.cardHeaderContent}>
-            <h3 className={styles.fileName} title={file.name}>
-              {file.name}
-            </h3>
-            {email && email !== file.name && (
-              <span className={styles.accountEmail} title={email}>
+  const isFailing = hasStatusWarning && !file.disabled && !isRuntimeOnly;
+  const problemClass = isFailing ? styles.fileRowProblem : '';
+
+  if (compact) {
+    return (
+      <article
+        className={`${styles.compactRow} ${problemClass} ${selected ? styles.fileRowSelected : ''}`}
+        aria-label={file.name}
+      >
+        {!isRuntimeOnly ? (
+          <SelectionCheckbox
+            checked={selected}
+            onChange={() => onToggleSelect(file.name)}
+            ariaLabel={file.name}
+          />
+        ) : (
+          <span />
+        )}
+        <div className={styles.compactIdentity}>
+          {providerIcon ? (
+            <img src={providerIcon} alt="" className={styles.compactIcon} />
+          ) : (
+            <span className={styles.compactIcon}>{typeLabel.slice(0, 1).toUpperCase()}</span>
+          )}
+          <span className={styles.compactName} title={file.name}>
+            {file.name}
+          </span>
+          {isFailing && rawStatusMessage ? (
+            <span className={styles.compactError} title={rawStatusMessage}>
+              <IconAlertTriangle size={13} aria-hidden="true" />
+              {rawStatusMessage}
+            </span>
+          ) : (
+            email &&
+            email !== file.name && (
+              <span className={styles.compactEmail} title={email}>
                 {email}
               </span>
-            )}
-            <div className={styles.cardBadgeRow}>
-              <span className={styles.typeBadge}>{typeLabel}</span>
-              <span className={`${styles.stateBadge} ${stateBadgeClass}`}>{stateLabel}</span>
-            </div>
-            {!compact && noteValue && (
-              <div className={styles.noteText} title={noteValue}>
-                <span className={styles.noteLabel}>{t('auth_files.note_display')}</span>
-                <span className={styles.noteValue}>{noteValue}</span>
-              </div>
-            )}
-          </div>
-          {!isRuntimeOnly && (
-            <SelectionCheckbox
-              checked={selected}
-              onChange={() => onToggleSelect(file.name)}
-              className={styles.cardSelection}
-              ariaLabel={file.name}
-            />
+            )
           )}
         </div>
-
-        <div className={`${styles.cardMeta} ${compact ? styles.cardMetaCompact : ''}`}>
-          <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>{t('auth_files.file_size')}</span>
-            <span className={styles.metaValue}>{file.size ? formatFileSize(file.size) : '-'}</span>
-          </div>
-          <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>{t('auth_files.file_modified')}</span>
-            <span className={styles.metaValue}>{formatModified(file)}</span>
-          </div>
-          {priorityValue !== undefined && (
-            <div className={`${styles.metaItem} ${styles.priorityBadge}`}>
-              <span className={styles.metaLabel}>{t('auth_files.priority_display')}</span>
-              <span className={`${styles.metaValue} ${styles.priorityValue}`}>{priorityValue}</span>
-            </div>
-          )}
-        </div>
-
-        {rawStatusMessage && hasStatusWarning && (
-          <div className={styles.healthStatusMessage} title={rawStatusMessage}>
-            <IconInfo className={styles.messageIcon} size={14} />
-            <span>{rawStatusMessage}</span>
-          </div>
-        )}
-      </div>
-
-      <div className={styles.fileUsage}>
-        <div className={`${styles.cardInsights} ${compact ? styles.cardInsightsCompact : ''}`}>
-          <div className={styles.activityHeader}>
-            <span className={styles.statusPanelLabel}>{t('auth_files.health_status_label')}</span>
-            <div className={styles.cardStats}>
-              <span className={styles.statSuccess}>
-                {t('stats.success')}{' '}
-                <strong>{fileStats.success.toLocaleString(i18n.language)}</strong>
-              </span>
-              <span className={styles.statFailure}>
-                {t('stats.failure')}{' '}
-                <strong>{fileStats.failure.toLocaleString(i18n.language)}</strong>
-              </span>
-            </div>
-          </div>
-          <ProviderStatusBar statusData={statusData} styles={styles} />
-
-          {showQuotaLayout && quotaType && (
-            <AuthFileQuotaSection
-              file={file}
-              quotaType={quotaType}
-              disableControls={disableControls}
-            />
-          )}
-        </div>
-
-        {showKiroQuota && (
-          <AuthFileKiroQuota
-            key={authIndexKey ?? file.name}
-            file={file}
-            disableControls={disableControls}
-          />
-        )}
-      </div>
-
-      <div className={styles.cardActions}>
-        <div className={styles.cardActionsMain}>
+        <span className={`${styles.stateBadge} ${stateBadgeClass}`}>{stateLabel}</span>
+        <span className={styles.compactStats}>
+          <span className={styles.statSuccess}>
+            {fileStats.success.toLocaleString(i18n.language)}
+          </span>
+          <span aria-hidden="true">/</span>
+          <span className={styles.statFailure}>
+            {fileStats.failure.toLocaleString(i18n.language)}
+          </span>
+        </span>
+        <div className={styles.compactActions}>
           {showModelsButton && (
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
               onClick={() => onShowModels(file)}
-              className={styles.modelsActionButton}
-              title={t('auth_files.models_button', { defaultValue: '模型' })}
+              className={styles.iconButton}
+              title={t('auth_files.models_button')}
+              aria-label={t('auth_files.models_button')}
               disabled={disableControls}
             >
-              <>
-                <span className={styles.modelsActionIconWrap}>
-                  <IconModelCluster className={styles.actionIcon} size={16} />
-                </span>
-                <span className={styles.actionButtonLabel}>
-                  {t('auth_files.models_button', { defaultValue: '模型' })}
-                </span>
-              </>
+              <IconModelCluster size={16} />
             </Button>
           )}
           {!isRuntimeOnly && (
-            <div className={styles.cardUtilityActions}>
+            <>
               <Button
                 variant="ghost"
                 size="sm"
@@ -276,7 +205,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
                 aria-label={t('auth_files.download_button')}
                 disabled={disableControls}
               >
-                <IconDownload className={styles.actionIcon} size={16} />
+                <IconDownload size={16} />
               </Button>
               <Button
                 variant="ghost"
@@ -287,7 +216,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
                 aria-label={t('auth_files.prefix_proxy_button')}
                 disabled={disableControls}
               >
-                <IconSettings className={styles.actionIcon} size={16} />
+                <IconSettings size={16} />
               </Button>
               <Button
                 variant="ghost"
@@ -298,27 +227,174 @@ export function AuthFileCard(props: AuthFileCardProps) {
                 aria-label={t('auth_files.delete_button')}
                 disabled={disableControls || deleting === file.name}
               >
-                {deleting === file.name ? (
-                  <LoadingSpinner size={14} />
-                ) : (
-                  <IconTrash2 className={styles.actionIcon} size={16} />
-                )}
+                {deleting === file.name ? <LoadingSpinner size={14} /> : <IconTrash2 size={16} />}
               </Button>
-            </div>
+              <ToggleSwitch
+                ariaLabel={t('auth_files.status_toggle_label')}
+                checked={!file.disabled}
+                disabled={disableControls || statusUpdating[file.name] === true}
+                onChange={(value) => onToggleStatus(file, value)}
+              />
+            </>
+          )}
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article
+      className={`${styles.credentialCard} ${problemClass} ${selected ? styles.fileRowSelected : ''}`}
+      aria-label={file.name}
+    >
+      <header className={styles.cardTop}>
+        {isRuntimeOnly ? (
+          <span />
+        ) : (
+          <SelectionCheckbox
+            checked={selected}
+            onChange={() => onToggleSelect(file.name)}
+            ariaLabel={file.name}
+          />
+        )}
+        <div
+          className={styles.providerAvatar}
+          style={{
+            backgroundColor: typeColor.bg,
+            color: typeColor.text,
+            ...(typeColor.border ? { border: typeColor.border } : {}),
+          }}
+        >
+          {providerIcon ? (
+            <img src={providerIcon} alt="" className={styles.providerAvatarImage} />
+          ) : (
+            <span className={styles.providerAvatarFallback}>
+              {typeLabel.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+        </div>
+        <div className={styles.cardTitle}>
+          <h3 className={styles.fileName} title={file.name}>
+            {file.name}
+          </h3>
+          <span className={styles.accountEmail} title={email || typeLabel}>
+            {email && email !== file.name ? email : typeLabel}
+          </span>
+        </div>
+        <div className={styles.cardBadges}>
+          {priorityValue !== undefined && (
+            <span className={styles.priorityTag} title={t('auth_files.priority_display')}>
+              P{priorityValue}
+            </span>
+          )}
+          <span className={`${styles.stateBadge} ${stateBadgeClass}`}>{stateLabel}</span>
+        </div>
+      </header>
+
+      {noteValue && (
+        <div className={styles.noteText} title={noteValue}>
+          <span className={styles.noteLabel}>{t('auth_files.note_display')}</span>
+          <span className={styles.noteValue}>{noteValue}</span>
+        </div>
+      )}
+
+      <div className={styles.cardHealth}>
+        <div className={styles.cardHealthHeader}>
+          <span className={styles.statusPanelLabel}>{t('auth_files.health_status_label')}</span>
+          <span className={styles.cardCounts}>
+            <span className={styles.statSuccess}>
+              {fileStats.success.toLocaleString(i18n.language)} {t('stats.success')}
+            </span>
+            <span className={styles.statFailure}>
+              {fileStats.failure.toLocaleString(i18n.language)} {t('stats.failure')}
+            </span>
+          </span>
+        </div>
+        <ProviderStatusBar statusData={statusData} styles={styles} />
+      </div>
+
+      {showQuotaLayout && quotaType && (
+        <AuthFileQuotaSection file={file} quotaType={quotaType} disableControls={disableControls} />
+      )}
+
+      {showKiroQuota && (
+        <AuthFileKiroQuota
+          key={authIndexKey ?? file.name}
+          file={file}
+          disableControls={disableControls}
+        />
+      )}
+
+      {rawStatusMessage && hasStatusWarning && (
+        <div className={styles.healthStatusMessage} title={rawStatusMessage} role="alert">
+          <IconAlertTriangle className={styles.messageIcon} size={15} />
+          <span>{rawStatusMessage}</span>
+        </div>
+      )}
+
+      <footer className={styles.cardFooter}>
+        <div className={styles.cardFooterActions}>
+          {showModelsButton && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onShowModels(file)}
+              className={styles.iconButton}
+              title={t('auth_files.models_button')}
+              aria-label={t('auth_files.models_button')}
+              disabled={disableControls}
+            >
+              <IconModelCluster size={16} />
+            </Button>
+          )}
+          {!isRuntimeOnly && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onDownload(file.name)}
+                className={styles.iconButton}
+                title={t('auth_files.download_button')}
+                aria-label={t('auth_files.download_button')}
+                disabled={disableControls}
+              >
+                <IconDownload size={16} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onOpenPrefixProxyEditor(file)}
+                className={styles.iconButton}
+                title={t('auth_files.prefix_proxy_button')}
+                aria-label={t('auth_files.prefix_proxy_button')}
+                disabled={disableControls}
+              >
+                <IconSettings size={16} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onDelete(file.name)}
+                className={`${styles.iconButton} ${styles.deleteAction}`}
+                title={t('auth_files.delete_button')}
+                aria-label={t('auth_files.delete_button')}
+                disabled={disableControls || deleting === file.name}
+              >
+                {deleting === file.name ? <LoadingSpinner size={14} /> : <IconTrash2 size={16} />}
+              </Button>
+            </>
           )}
         </div>
         {!isRuntimeOnly && (
-          <div className={styles.statusToggle}>
-            <span className={styles.statusToggleLabel}>{t('auth_files.status_toggle_label')}</span>
-            <ToggleSwitch
-              ariaLabel={t('auth_files.status_toggle_label')}
-              checked={!file.disabled}
-              disabled={disableControls || statusUpdating[file.name] === true}
-              onChange={(value) => onToggleStatus(file, value)}
-            />
-          </div>
+          <ToggleSwitch
+            label={t('auth_files.status_toggle_label')}
+            ariaLabel={t('auth_files.status_toggle_label')}
+            checked={!file.disabled}
+            disabled={disableControls || statusUpdating[file.name] === true}
+            onChange={(value) => onToggleStatus(file, value)}
+          />
         )}
-      </div>
+      </footer>
     </article>
   );
 }

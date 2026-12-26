@@ -55,7 +55,7 @@
 }
 
 .splash-title {
-  font-size: 28px;
+  font-size: var(--font-size-2xl);
   font-weight: 800;
   color: var(--text-primary);
   margin: 0;
@@ -63,7 +63,7 @@
 }
 
 .splash-subtitle {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   font-weight: 500;
   color: var(--text-secondary);
   margin: 0;

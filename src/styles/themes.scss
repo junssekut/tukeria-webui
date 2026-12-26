@@ -1,4 +1,14 @@
 :root {
+  // Type scale: every font size in the app uses one of these.
+  --font-size-2xs: 11px; // badges, tiny labels
+  --font-size-xs: 12px; // captions, meta, chips
+  --font-size-sm: 13px; // small buttons, secondary text, tables
+  --font-size-md: 14px; // body text, buttons, inputs
+  --font-size-lg: 16px; // card and section titles
+  --font-size-xl: 20px; // section headings
+  --font-size-2xl: 28px; // big numbers
+  --font-size-3xl: 36px; // page titles
+
   --bg-secondary: #f8f7f4;
   --bg-primary: #fefdfb;
   --bg-tertiary: #f0eeea;

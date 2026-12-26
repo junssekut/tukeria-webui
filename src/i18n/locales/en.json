@@ -393,7 +393,11 @@
     "prefix_proxy_html_challenge": "Downloaded content is an HTML challenge page, not an auth JSON object. Re-authenticate or replace this auth file before editing fields.",
     "prefix_proxy_saved_success": "Updated auth file \"{{name}}\" successfully",
     "quota_refresh_success": "Quota refreshed for \"{{name}}\"",
-    "quota_refresh_failed": "Failed to refresh quota for \"{{name}}\": {{message}}"
+    "quota_refresh_failed": "Failed to refresh quota for \"{{name}}\": {{message}}",
+    "health_status_error": "Failing",
+    "view_switch": "Layout",
+    "view_cards": "Card view",
+    "view_compact": "Compact view"
   },
   "antigravity_quota": {
     "title": "Antigravity Quota",
@@ -1152,7 +1156,12 @@
     "refresh_all_credentials": "Refresh all credentials",
     "card_idle_hint": "Use the top \"Refresh all credentials\" button to fetch the latest quota data.",
     "auto_refresh": "Auto Refresh",
-    "auto_refresh_hint": "Automatically refresh quota every 60 seconds."
+    "auto_refresh_hint": "Automatically refresh quota every 60 seconds.",
+    "total_label": "Total quota",
+    "total_remaining": "remaining across all accounts",
+    "total_accounts": "{{count}} of {{total}} accounts loaded",
+    "total_amounts": "{{used}} used / {{limit}} total · {{remaining}} left",
+    "total_empty": "Quota totals appear once account quota loads."
   },
   "system_info": {
     "title": "Management Center Info",

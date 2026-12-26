@@ -11,7 +11,7 @@
   position: sticky;
   left: 0;
   z-index: 3;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   padding: 0 4px;
   margin-bottom: 8px;
@@ -74,7 +74,7 @@
 }
 
 .columnHeader {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -87,7 +87,7 @@
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-primary);
   display: flex;
   align-items: center;
@@ -128,7 +128,7 @@
 
   .providerLabel {
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -215,7 +215,7 @@
 }
 
 .providerBadge {
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
   padding: 2px 6px;
   border-radius: 4px;
   background: var(--bg-secondary);
@@ -232,7 +232,7 @@
 }
 
 .itemCount {
-  font-size: 11px;
+  font-size: var(--font-size-2xs);
   color: var(--text-tertiary);
   margin-left: 8px;
   background: var(--bg-secondary);
@@ -253,7 +253,7 @@
 
   .menuItem {
     padding: 8px 12px;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: var(--text-primary);
     cursor: pointer;
     transition: background-color 0.1s;
@@ -286,7 +286,7 @@
 
 .settingsEmpty {
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   text-align: center;
   padding: $spacing-lg 0;
 }
@@ -317,7 +317,7 @@
   display: flex;
   align-items: center;
   gap: $spacing-xs;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-primary);
   min-width: 0;
 }
@@ -341,7 +341,7 @@
 }
 
 .settingsLabel {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
 

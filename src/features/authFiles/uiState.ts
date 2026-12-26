@@ -16,7 +16,7 @@ export type AuthFilesUiState = {
 };
 
 const AUTH_FILES_UI_STATE_KEY = 'authFilesPage.uiState';
-const AUTH_FILES_COMPACT_MODE_KEY = 'authFilesPage.compactMode';
+const AUTH_FILES_COMPACT_MODE_KEY = 'authFilesPage.compactView';
 const AUTH_FILES_SORT_MODE_SET = new Set<AuthFilesSortMode>(AUTH_FILES_SORT_MODES);
 
 export const isAuthFilesSortMode = (value: unknown): value is AuthFilesSortMode =>
