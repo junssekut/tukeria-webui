@@ -16,9 +16,22 @@ export type VisualConfigFieldPath =
   | 'authAutoRefreshWorkers'
   | 'streaming.keepaliveSeconds'
   | 'streaming.bootstrapRetries'
-  | 'streaming.nonstreamKeepaliveInterval';
+  | 'streaming.nonstreamKeepaliveInterval'
+  | 'notifySuspensionWebhook'
+  | 'notifyQuotaDisableWebhook'
+  | 'notifyLowCreditWebhook'
+  | 'notifyCreditDriftWebhook'
+  | 'notifyQuotaReportWebhook'
+  | 'notifyLowCreditThreshold'
+  | 'notifyCreditDriftThreshold'
+  | 'notifyCreditDriftMinCredits';
 
-export type VisualConfigValidationErrorCode = 'port_range' | 'non_negative_integer';
+export type VisualConfigValidationErrorCode =
+  | 'port_range'
+  | 'non_negative_integer'
+  | 'non_negative_number'
+  | 'percent_range'
+  | 'discord_webhook_url';
 
 export type VisualConfigValidationErrors = Partial<
   Record<VisualConfigFieldPath, VisualConfigValidationErrorCode>
@@ -121,6 +134,16 @@ export type VisualConfigValues = {
   payloadOverrideRawRules: PayloadRule[];
   payloadFilterRules: PayloadFilterRule[];
   streaming: StreamingConfig;
+  // Discord alerts (kiro-*-webhook-url, thresholds, kiro-quota-report-times).
+  notifySuspensionWebhook: string;
+  notifyQuotaDisableWebhook: string;
+  notifyLowCreditWebhook: string;
+  notifyCreditDriftWebhook: string;
+  notifyQuotaReportWebhook: string;
+  notifyLowCreditThreshold: string;
+  notifyCreditDriftThreshold: string;
+  notifyCreditDriftMinCredits: string;
+  notifyReportTimes: string[];
 };
 
 export const makeClientId = () => {
@@ -186,4 +209,13 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
     bootstrapRetries: '',
     nonstreamKeepaliveInterval: '',
   },
+  notifySuspensionWebhook: '',
+  notifyQuotaDisableWebhook: '',
+  notifyLowCreditWebhook: '',
+  notifyCreditDriftWebhook: '',
+  notifyQuotaReportWebhook: '',
+  notifyLowCreditThreshold: '',
+  notifyCreditDriftThreshold: '',
+  notifyCreditDriftMinCredits: '',
+  notifyReportTimes: [],
 };

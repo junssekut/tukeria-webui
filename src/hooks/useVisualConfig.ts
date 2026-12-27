@@ -1,4 +1,10 @@
 import { useCallback, useMemo, useReducer } from 'react';
+import {
+  getNonNegativeNumberError,
+  getPercentError,
+  getWebhookUrlError,
+  normalizeReportTimes,
+} from '@/utils/notificationSettings';
 import { isMap, parse as parseYaml, parseDocument } from 'yaml';
 import type {
   DisableImageGenerationMode,
@@ -68,6 +74,8 @@ function resolveApiKeysText(parsed: Record<string, unknown>): string {
 
 type YamlDocument = ReturnType<typeof parseDocument>;
 type YamlPath = string[];
+
+const readString = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 function docHas(doc: YamlDocument, path: YamlPath): boolean {
   return doc.hasIn(path);
@@ -139,6 +147,16 @@ function setIntFromStringInDoc(doc: YamlDocument, path: YamlPath, value: unknown
   }
 }
 
+function setNumberFromStringInDoc(doc: YamlDocument, path: YamlPath, value: string): void {
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    if (docHas(doc, path)) doc.deleteIn(path);
+    return;
+  }
+  const parsed = Number(trimmed);
+  if (Number.isFinite(parsed)) doc.setIn(path, parsed);
+}
+
 function setDisableImageGenerationInDoc(
   doc: YamlDocument,
   path: YamlPath,
@@ -191,6 +209,14 @@ export function getVisualConfigValidationErrors(
     'streaming.nonstreamKeepaliveInterval': getNonNegativeIntegerError(
       values.streaming.nonstreamKeepaliveInterval
     ),
+    notifySuspensionWebhook: getWebhookUrlError(values.notifySuspensionWebhook),
+    notifyQuotaDisableWebhook: getWebhookUrlError(values.notifyQuotaDisableWebhook),
+    notifyLowCreditWebhook: getWebhookUrlError(values.notifyLowCreditWebhook),
+    notifyCreditDriftWebhook: getWebhookUrlError(values.notifyCreditDriftWebhook),
+    notifyQuotaReportWebhook: getWebhookUrlError(values.notifyQuotaReportWebhook),
+    notifyLowCreditThreshold: getPercentError(values.notifyLowCreditThreshold),
+    notifyCreditDriftThreshold: getPercentError(values.notifyCreditDriftThreshold),
+    notifyCreditDriftMinCredits: getNonNegativeNumberError(values.notifyCreditDriftMinCredits),
   };
 }
 
@@ -745,8 +771,23 @@ function getNextDirtyFields(
       'claudeHeaderStabilizeDeviceProfile',
       'codexHeaderUserAgent',
       'codexHeaderBetaFeatures',
+      'notifySuspensionWebhook',
+      'notifyQuotaDisableWebhook',
+      'notifyLowCreditWebhook',
+      'notifyCreditDriftWebhook',
+      'notifyQuotaReportWebhook',
+      'notifyLowCreditThreshold',
+      'notifyCreditDriftThreshold',
+      'notifyCreditDriftMinCredits',
     ] as Array<keyof VisualConfigValues>
   ).forEach(updateScalarDirty);
+
+  if (Object.prototype.hasOwnProperty.call(patch, 'notifyReportTimes')) {
+    updateDirty(
+      'notifyReportTimes',
+      nextValues.notifyReportTimes.join(',') === baselineValues.notifyReportTimes.join(',')
+    );
+  }
 
   if (Object.prototype.hasOwnProperty.call(patch, 'host')) {
     updateDirty('host', nextValues.host === baselineValues.host);
@@ -1107,6 +1148,18 @@ export function useVisualConfig() {
           bootstrapRetries: String(streaming?.['bootstrap-retries'] ?? ''),
           nonstreamKeepaliveInterval: String(parsed['nonstream-keepalive-interval'] ?? ''),
         },
+
+        notifySuspensionWebhook: readString(parsed['kiro-suspension-webhook-url']),
+        notifyQuotaDisableWebhook: readString(parsed['kiro-quota-disable-webhook-url']),
+        notifyLowCreditWebhook: readString(parsed['kiro-low-credit-webhook-url']),
+        notifyCreditDriftWebhook: readString(parsed['kiro-credit-drift-webhook-url']),
+        notifyQuotaReportWebhook: readString(parsed['kiro-quota-report-webhook-url']),
+        notifyLowCreditThreshold: String(parsed['kiro-low-credit-threshold-percent'] ?? ''),
+        notifyCreditDriftThreshold: String(parsed['kiro-credit-drift-threshold-percent'] ?? ''),
+        notifyCreditDriftMinCredits: String(parsed['kiro-credit-drift-min-credits'] ?? ''),
+        notifyReportTimes: normalizeReportTimes(
+          Array.isArray(parsed['kiro-quota-report-times']) ? parsed['kiro-quota-report-times'] : []
+        ),
       };
 
       dispatch({ type: 'load_success', values: newValues });
@@ -1396,6 +1449,37 @@ export function useVisualConfig() {
             doc.deleteIn(['payload', 'filter']);
           }
           deleteIfMapEmpty(doc, ['payload']);
+        }
+
+        // Discord alerts: only touch keys the YAML already has or the user changed.
+        const notifyStrings: Array<[string, keyof VisualConfigValues]> = [
+          ['kiro-suspension-webhook-url', 'notifySuspensionWebhook'],
+          ['kiro-quota-disable-webhook-url', 'notifyQuotaDisableWebhook'],
+          ['kiro-low-credit-webhook-url', 'notifyLowCreditWebhook'],
+          ['kiro-credit-drift-webhook-url', 'notifyCreditDriftWebhook'],
+          ['kiro-quota-report-webhook-url', 'notifyQuotaReportWebhook'],
+        ];
+        notifyStrings.forEach(([key, field]) => {
+          if (shouldWriteManagedField(doc, [key], dirtyFields, field)) {
+            setStringInDoc(doc, [key], String(values[field]).trim());
+          }
+        });
+        const notifyNumbers: Array<[string, keyof VisualConfigValues]> = [
+          ['kiro-low-credit-threshold-percent', 'notifyLowCreditThreshold'],
+          ['kiro-credit-drift-threshold-percent', 'notifyCreditDriftThreshold'],
+          ['kiro-credit-drift-min-credits', 'notifyCreditDriftMinCredits'],
+        ];
+        notifyNumbers.forEach(([key, field]) => {
+          if (shouldWriteManagedField(doc, [key], dirtyFields, field)) {
+            setNumberFromStringInDoc(doc, [key], String(values[field]));
+          }
+        });
+        if (dirtyFields.has('notifyReportTimes')) {
+          if (values.notifyReportTimes.length > 0) {
+            doc.setIn(['kiro-quota-report-times'], [...values.notifyReportTimes]);
+          } else if (docHas(doc, ['kiro-quota-report-times'])) {
+            doc.deleteIn(['kiro-quota-report-times']);
+          }
         }
 
         return doc.toString({ indent: 2, lineWidth: 120, minContentWidth: 0 });

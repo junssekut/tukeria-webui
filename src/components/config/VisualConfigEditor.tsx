@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
+  IconBell,
   IconCode,
   IconDiamond,
   IconKey,
@@ -39,9 +40,10 @@ import {
   PayloadFilterRulesEditor,
   PayloadRulesEditor,
 } from './VisualConfigEditorBlocks';
+import { NotificationsSection } from './NotificationsSection';
 import styles from './VisualConfigEditor.module.scss';
 
-type VisualSectionId = 'server' | 'auth' | 'system' | 'quota' | 'streaming' | 'payload';
+type VisualSectionId = 'server' | 'auth' | 'system' | 'quota' | 'streaming' | 'payload' | 'notifications';
 
 type VisualSection = {
   id: VisualSectionId;
@@ -312,6 +314,21 @@ export function VisualConfigEditor({
         title: t('config_management.visual.sections.payload.title'),
         icon: IconCode,
         errorCount: hasPayloadValidationErrors ? 1 : 0,
+      },
+      {
+        id: 'notifications',
+        title: t('config_management.visual.sections.notifications.title'),
+        icon: IconBell,
+        errorCount: countErrors([
+          'notifySuspensionWebhook',
+          'notifyQuotaDisableWebhook',
+          'notifyLowCreditWebhook',
+          'notifyCreditDriftWebhook',
+          'notifyQuotaReportWebhook',
+          'notifyLowCreditThreshold',
+          'notifyCreditDriftThreshold',
+          'notifyCreditDriftMinCredits',
+        ]),
       },
     ],
     [countErrors, hasPayloadValidationErrors, t]
@@ -1170,6 +1187,24 @@ export function VisualConfigEditor({
                 />
               </SectionSubsection>
             </SectionStack>
+          </ConfigSection>
+
+          <ConfigSection
+            id="notifications"
+            hidden={activeSectionId !== 'notifications'}
+            ref={(node) => {
+              sectionRefs.current.notifications = node;
+            }}
+            icon={<IconBell size={16} />}
+            title={t('config_management.visual.sections.notifications.title')}
+            description={t('config_management.visual.sections.notifications.description')}
+          >
+            <NotificationsSection
+              values={values}
+              validationErrors={validationErrors}
+              disabled={disabled}
+              onChange={onChange}
+            />
           </ConfigSection>
         </div>
       </div>
