@@ -1,3 +1,4 @@
+import type { CredentialTestResponse } from '@/features/authFiles/credentialTest';
 /**
  * 认证文件与 OAuth 排除模型相关 API
  */
@@ -385,6 +386,13 @@ export const authFilesApi = {
   },
 
   deleteFile: (name: string) => authFilesApi.deleteFiles([name]),
+
+  testCredential: (name: string, signal?: AbortSignal) =>
+    apiClient.post<CredentialTestResponse>('/auth-files/test', undefined, {
+      params: { name },
+      signal,
+      timeout: 120_000,
+    }),
 
   deleteAll: () => apiClient.delete('/auth-files', { params: { all: true } }),
 

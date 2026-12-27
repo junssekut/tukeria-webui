@@ -4,6 +4,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { NotificationContainer } from '@/components/common/NotificationContainer';
 import { ConfirmationModal } from '@/components/common/ConfirmationModal';
 import { LoginRevealVeil } from '@/components/common/LoginRevealVeil';
+import { TooltipLayer } from '@/components/common/TooltipLayer';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { ProtectedRoute } from '@/router/ProtectedRoute';
 import { useLanguageStore, useThemeStore } from '@/stores';
@@ -15,6 +16,7 @@ function RootShell() {
       <ConfirmationModal />
       <Outlet />
       <LoginRevealVeil />
+      <TooltipLayer />
     </>
   );
 }

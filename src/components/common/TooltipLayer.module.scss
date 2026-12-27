@@ -1,0 +1,51 @@
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4000;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: tooltip-in-above 140ms var(--ease-out-strong);
+
+  &[data-placement='bottom'] {
+    animation-name: tooltip-in-below;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: tooltip-fade;
+
+    &[data-placement='bottom'] {
+      animation-name: tooltip-fade;
+    }
+  }
+}
+
+@keyframes tooltip-in-above {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@keyframes tooltip-in-below {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes tooltip-fade {
+  from {
+    opacity: 0;
+  }
+}

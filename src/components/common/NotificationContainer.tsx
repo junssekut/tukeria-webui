@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotificationStore } from '@/stores';
-import { IconX } from '@/components/ui/icons';
-import type { Notification } from '@/types';
+import { IconAlertTriangle, IconCheckCircle2, IconInfo, IconX } from '@/components/ui/icons';
+import type { Notification, NotificationType } from '@/types';
 
 interface AnimatedNotification extends Notification {
   isExiting?: boolean;
 }
 
-const ANIMATION_DURATION = 300; // ms
+// Matches the exit animation in components.scss.
+const EXIT_DURATION_MS = 180;
+
+const ICONS: Record<NotificationType, typeof IconInfo> = {
+  success: IconCheckCircle2,
+  warning: IconAlertTriangle,
+  error: IconAlertTriangle,
+  info: IconInfo,
+};
 
 export function NotificationContainer() {
   const { t } = useTranslation();
@@ -42,7 +50,7 @@ export function NotificationContainer() {
     if (removedIds.size > 0) {
       setTimeout(() => {
         setAnimatedNotifications((prev) => prev.filter((n) => !removedIds.has(n.id)));
-      }, ANIMATION_DURATION);
+      }, EXIT_DURATION_MS);
     }
 
     prevNotificationsRef.current = notifications;
@@ -53,29 +61,40 @@ export function NotificationContainer() {
 
     setTimeout(() => {
       removeNotification(id);
-    }, ANIMATION_DURATION);
+    }, EXIT_DURATION_MS);
   };
 
   if (!animatedNotifications.length) return null;
 
   return (
     <div className="notification-container">
-      {animatedNotifications.map((notification) => (
-        <div
-          key={notification.id}
-          className={`notification ${notification.type} ${notification.isExiting ? 'exiting' : 'entering'}`}
-        >
-          <div className="message">{notification.message}</div>
-          <button
-            type="button"
-            className="close-btn"
-            onClick={() => handleClose(notification.id)}
-            aria-label={t('common.close')}
+      {animatedNotifications.map((notification) => {
+        const Icon = ICONS[notification.type] ?? IconInfo;
+        const urgent = notification.type === 'error' || notification.type === 'warning';
+        const duration = notification.duration ?? 0;
+        return (
+          <div
+            key={notification.id}
+            role={urgent ? 'alert' : 'status'}
+            className={`notification ${notification.type} ${notification.isExiting ? 'exiting' : 'entering'}`}
+            style={duration > 0 ? ({ '--toast-duration': `${duration}ms` } as CSSProperties) : undefined}
           >
-            <IconX size={16} />
-          </button>
-        </div>
-      ))}
+            <span className="notification-icon" aria-hidden="true">
+              <Icon size={15} />
+            </span>
+            <div className="message">{notification.message}</div>
+            <button
+              type="button"
+              className="close-btn"
+              onClick={() => handleClose(notification.id)}
+              aria-label={t('common.close')}
+            >
+              <IconX size={14} />
+            </button>
+            {duration > 0 && <span className="notification-progress" aria-hidden="true" />}
+          </div>
+        );
+      })}
     </div>
   );
 }

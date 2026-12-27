@@ -4,11 +4,13 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
-  IconDownload,
   IconAlertTriangle,
+  IconCheck,
+  IconDownload,
   IconModelCluster,
   IconSettings,
   IconTrash2,
+  IconX,
 } from '@/components/ui/icons';
 import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
 import type { AuthFileItem } from '@/types';
@@ -22,8 +24,6 @@ import {
 import {
   QUOTA_PROVIDER_TYPES,
   getAuthFileIcon,
-  getAuthFileStatusMessage,
-  hasAuthFileProblem,
   getTypeColor,
   getTypeLabel,
   isRuntimeOnlyAuthFile,
@@ -35,6 +35,14 @@ import {
 import type { AuthFileStatusBarData } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import { AuthFileQuotaSection } from '@/features/authFiles/components/AuthFileQuotaSection';
 import { AuthFileKiroQuota } from '@/features/authFiles/components/AuthFileKiroQuota';
+import type { CredentialTestState } from '@/features/authFiles/credentialTest';
+import {
+  formatDuration,
+  getAuthFileBadge,
+  isOverageEnabled,
+  needsAttention,
+} from '@/features/authFiles/statusBadge';
+import { useNow } from '@/hooks/useNow';
 import styles from '@/pages/AuthFilesPage.module.scss';
 
 export type AuthFileCardProps = {
@@ -53,6 +61,7 @@ export type AuthFileCardProps = {
   onDelete: (name: string) => void;
   onToggleStatus: (file: AuthFileItem, enabled: boolean) => void;
   onToggleSelect: (name: string) => void;
+  testResult?: CredentialTestState;
 };
 
 const resolveQuotaType = (file: AuthFileItem): QuotaProviderType | null => {
@@ -79,6 +88,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
     onDelete,
     onToggleStatus,
     onToggleSelect,
+    testResult,
   } = props;
 
   const recentBuckets = normalizeRecentRequestBuckets(file.recent_requests ?? file.recentRequests);
@@ -106,31 +116,78 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const statusData =
     (authIndexKey && statusBarCache.get(authIndexKey)) ||
     statusBarDataFromRecentRequests(recentBuckets);
-  const rawStatusMessage = getAuthFileStatusMessage(file);
   const email = typeof file.email === 'string' ? file.email.trim() : '';
-  const hasStatusWarning = hasAuthFileProblem(file);
 
   const priorityValue = parsePriorityValue(file.priority ?? file['priority']);
   const noteValue = typeof file.note === 'string' ? file.note.trim() : '';
-  const stateLabel = isRuntimeOnly
-    ? t('auth_files.type_virtual') || '虚拟认证文件'
-    : file.disabled
-      ? t('auth_files.health_status_disabled')
-      : hasStatusWarning
-        ? t('auth_files.health_status_error')
-        : rawStatusMessage
-          ? t('auth_files.health_status_healthy')
-          : t('auth_files.status_toggle_label');
-  const stateBadgeClass = isRuntimeOnly
-    ? styles.stateBadgeVirtual
-    : file.disabled
-      ? styles.stateBadgeDisabled
-      : hasStatusWarning
-        ? styles.stateBadgeError
-        : styles.stateBadgeActive;
-
-  const isFailing = hasStatusWarning && !file.disabled && !isRuntimeOnly;
-  const problemClass = isFailing ? styles.fileRowProblem : '';
+  const badge = getAuthFileBadge(file, { runtimeOnly: isRuntimeOnly });
+  const badgeLabel =
+    badge.kind === 'low_quota' && badge.remainingPercent !== undefined
+      ? t('auth_files.badge_low_quota_percent', { percent: Math.round(badge.remainingPercent) })
+      : t(`auth_files.badge_${badge.kind}`);
+  const now = useNow();
+  const resetIn = badge.resetAt ? badge.resetAt.getTime() - now : 0;
+  const resetTime = badge.resetAt?.toLocaleString(i18n.language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  const resetText = !badge.resetAt
+    ? ''
+    : resetIn > 0
+      ? t('auth_files.badge_resets_in', { duration: formatDuration(resetIn), time: resetTime })
+      : t('auth_files.badge_reset_due', { time: resetTime });
+  const badgeTitle = [badge.detail, resetText].filter(Boolean).join('\n') || badgeLabel;
+  const stateBadgeClass = {
+    success: styles.stateBadgeActive,
+    muted: styles.stateBadgeDisabled,
+    info: styles.stateBadgeInfo,
+    warning: styles.stateBadgeWarning,
+    danger: styles.stateBadgeError,
+  }[badge.tone];
+  const showMessage = needsAttention(badge) && Boolean(badge.detail);
+  const showOverage = !isRuntimeOnly && isOverageEnabled(file);
+  const testChip = (() => {
+    if (!testResult) return null;
+    if (testResult.state === 'queued' || testResult.state === 'running') {
+      return (
+        <span className={`${styles.testChip} ${styles.testChipPending}`}>
+          {testResult.state === 'running' && <LoadingSpinner size={10} />}
+          {t(`auth_files.test_${testResult.state}`)}
+        </span>
+      );
+    }
+    const time = new Date(testResult.at).toLocaleTimeString(i18n.language, { timeStyle: 'short' });
+    if (testResult.state === 'ok') {
+      return (
+        <span
+          className={`${styles.testChip} ${styles.testChipOk}`}
+          title={t('auth_files.test_ok_title', { time })}
+        >
+          <IconCheck size={12} aria-hidden="true" />
+          {t('auth_files.test_ok')}
+        </span>
+      );
+    }
+    const stage = testResult.stage ? t(`auth_files.test_stage_${testResult.stage}`) : '';
+    const meta = [stage, time].filter(Boolean).join(' · ');
+    return (
+      <span
+        className={`${styles.testChip} ${styles.testChipFailed}`}
+        title={`${testResult.message}\n${meta}`}
+      >
+        <IconX size={12} aria-hidden="true" />
+        {testResult.status
+          ? t('auth_files.test_failed_status', { status: testResult.status })
+          : t('auth_files.test_failed')}
+      </span>
+    );
+  })();
+  const problemClass =
+    badge.tone === 'danger'
+      ? styles.fileRowProblem
+      : badge.tone === 'warning'
+        ? styles.fileRowWarning
+        : '';
 
   if (compact) {
     return (
@@ -156,10 +213,13 @@ export function AuthFileCard(props: AuthFileCardProps) {
           <span className={styles.compactName} title={file.name}>
             {file.name}
           </span>
-          {isFailing && rawStatusMessage ? (
-            <span className={styles.compactError} title={rawStatusMessage}>
+          {showMessage ? (
+            <span
+              className={badge.tone === 'warning' ? styles.compactWarning : styles.compactError}
+              title={badgeTitle}
+            >
               <IconAlertTriangle size={13} aria-hidden="true" />
-              {rawStatusMessage}
+              {badge.detail}
             </span>
           ) : (
             email &&
@@ -170,7 +230,17 @@ export function AuthFileCard(props: AuthFileCardProps) {
             )
           )}
         </div>
-        <span className={`${styles.stateBadge} ${stateBadgeClass}`}>{stateLabel}</span>
+        <span className={styles.badgeGroup}>
+          <span className={`${styles.stateBadge} ${stateBadgeClass}`} title={badgeTitle}>
+            {badgeLabel}
+          </span>
+          {testChip}
+          {showOverage && (
+            <span className={styles.overageTag} title={t('auth_files.badge_overage_hint')}>
+              {t('auth_files.badge_overage')}
+            </span>
+          )}
+        </span>
         <span className={styles.compactStats}>
           <span className={styles.statSuccess}>
             {fileStats.success.toLocaleString(i18n.language)}
@@ -287,7 +357,17 @@ export function AuthFileCard(props: AuthFileCardProps) {
               P{priorityValue}
             </span>
           )}
-          <span className={`${styles.stateBadge} ${stateBadgeClass}`}>{stateLabel}</span>
+          <span className={styles.badgeGroup}>
+            <span className={`${styles.stateBadge} ${stateBadgeClass}`} title={badgeTitle}>
+              {badgeLabel}
+            </span>
+            {testChip}
+            {showOverage && (
+              <span className={styles.overageTag} title={t('auth_files.badge_overage_hint')}>
+                {t('auth_files.badge_overage')}
+              </span>
+            )}
+          </span>
         </div>
       </header>
 
@@ -325,10 +405,16 @@ export function AuthFileCard(props: AuthFileCardProps) {
         />
       )}
 
-      {rawStatusMessage && hasStatusWarning && (
-        <div className={styles.healthStatusMessage} title={rawStatusMessage} role="alert">
+      {showMessage && (
+        <div
+          className={`${styles.healthStatusMessage} ${
+            badge.tone === 'warning' ? styles.healthStatusMessageWarning : ''
+          }`}
+          title={badgeTitle}
+          role={badge.tone === 'danger' ? 'alert' : 'status'}
+        >
           <IconAlertTriangle className={styles.messageIcon} size={15} />
-          <span>{rawStatusMessage}</span>
+          <span>{badgeTitle}</span>
         </div>
       )}
 

@@ -17,17 +17,17 @@ import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer'
 import { Collapsible } from '@/components/ui/Collapsible';
 import { Button } from '@/components/ui/Button';
 import {
+  IconCheckCircle2,
+  IconLayoutGrid,
+  IconList,
   IconPlus,
   IconRefreshCw,
   IconTrash2,
-  IconLayoutGrid,
-  IconList,
 } from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { copyToClipboard } from '@/utils/clipboard';
 import {
-  clampCardPageSize,
-  hasAuthFileProblem,
   isRuntimeOnlyAuthFile,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
@@ -42,29 +42,43 @@ import { useAuthFilesOauth } from '@/features/authFiles/hooks/useAuthFilesOauth'
 import { useAuthFilesPrefixProxyEditor } from '@/features/authFiles/hooks/useAuthFilesPrefixProxyEditor';
 import { useAuthFilesStatusBarCache } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import {
+  AUTH_FILES_PAGE_SIZE_OPTIONS,
+  isAuthFilesPageSizeOption,
   readAuthFilesUiState,
   readPersistedAuthFilesCompactMode,
   writeAuthFilesUiState,
   writePersistedAuthFilesCompactMode,
+  type AuthFilesPageSizeOption,
 } from '@/features/authFiles/uiState';
 import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
+import {
+  runCredentialTests,
+  type CredentialTestState,
+} from '@/features/authFiles/credentialTest';
+import {
+  AUTH_FILE_BADGE_ORDER,
+  getAuthFileBadge,
+  needsAttention,
+  type AuthFileBadgeKind,
+} from '@/features/authFiles/statusBadge';
+import type { AuthFileItem } from '@/types';
+import { authFilesApi } from '@/services/api';
 import styles from './AuthFilesPage.module.scss';
 
 const easePower3Out = (progress: number) => 1 - (1 - progress) ** 4;
 const easePower2In = (progress: number) => progress ** 3;
 const BATCH_BAR_BASE_TRANSFORM = 'translateX(-50%)';
 const BATCH_BAR_HIDDEN_TRANSFORM = 'translateX(-50%) translateY(56px)';
-const DEFAULT_REGULAR_PAGE_SIZE = 9;
-const DEFAULT_COMPACT_PAGE_SIZE = 12;
 
 
 const readInitialUiState = () => {
   const persistedCompactMode = readPersistedAuthFilesCompactMode();
   const persisted = readAuthFilesUiState();
-  const legacyPageSize =
-    typeof persisted?.pageSize === 'number' && Number.isFinite(persisted.pageSize)
-      ? clampCardPageSize(persisted.pageSize)
-      : null;
+  const savedPageSize = persisted?.pageSizeOption;
+  // Every credential on one page unless the user picks 5 or 10.
+  const pageSizeOption: AuthFilesPageSizeOption = isAuthFilesPageSizeOption(savedPageSize)
+    ? savedPageSize
+    : 'all';
   return {
     // Compact rows are the default; the saved choice wins once the user switches.
     compactMode: typeof persistedCompactMode === 'boolean' ? persistedCompactMode : true,
@@ -72,22 +86,17 @@ const readInitialUiState = () => {
       typeof persisted?.page === 'number' && Number.isFinite(persisted.page)
         ? Math.max(1, Math.round(persisted.page))
         : 1,
-    pageSizeByMode: {
-      regular:
-        typeof persisted?.regularPageSize === 'number' && Number.isFinite(persisted.regularPageSize)
-          ? clampCardPageSize(persisted.regularPageSize)
-          : (legacyPageSize ?? DEFAULT_REGULAR_PAGE_SIZE),
-      compact:
-        typeof persisted?.compactPageSize === 'number' && Number.isFinite(persisted.compactPageSize)
-          ? clampCardPageSize(persisted.compactPageSize)
-          : (legacyPageSize ?? DEFAULT_COMPACT_PAGE_SIZE),
-    },
+    pageSizeOption,
   };
 };
+
+const fileNeedsAttention = (file: AuthFileItem) =>
+  needsAttention(getAuthFileBadge(file, { runtimeOnly: isRuntimeOnlyAuthFile(file) }));
 
 export function AuthFilesPage() {
   const { t, i18n } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
+  const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const pageTransitionLayer = usePageTransitionLayer();
@@ -97,7 +106,13 @@ export function AuthFilesPage() {
   const [initialUiState] = useState(readInitialUiState);
   const [compactMode, setCompactMode] = useState(initialUiState.compactMode);
   const [page, setPage] = useState(initialUiState.page);
-  const [pageSizeByMode] = useState(initialUiState.pageSizeByMode);
+  const [badgeFilter, setBadgeFilter] = useState<AuthFileBadgeKind | 'all'>('all');
+  const [testResults, setTestResults] = useState<Record<string, CredentialTestState>>({});
+  const [testRun, setTestRun] = useState<{ done: number; total: number } | null>(null);
+  const testAbortRef = useRef<AbortController | null>(null);
+  const [pageSizeOption, setPageSizeOption] = useState<AuthFilesPageSizeOption>(
+    initialUiState.pageSizeOption
+  );
   const [viewMode, setViewMode] = useState<'diagram' | 'list'>('list');
   const [batchActionBarVisible, setBatchActionBarVisible] = useState(false);
   const floatingBatchActionsRef = useRef<HTMLDivElement>(null);
@@ -177,19 +192,12 @@ export function AuthFilesPage() {
   });
 
   const disableControls = connectionStatus !== 'connected';
-  const pageSize = compactMode ? pageSizeByMode.compact : pageSizeByMode.regular;
 
 
   useEffect(() => {
-    writeAuthFilesUiState({
-      compactMode,
-      page,
-      pageSize,
-      regularPageSize: pageSizeByMode.regular,
-      compactPageSize: pageSizeByMode.compact,
-    });
+    writeAuthFilesUiState({ compactMode, page, pageSizeOption });
     writePersistedAuthFilesCompactMode(compactMode);
-  }, [compactMode, page, pageSize, pageSizeByMode]);
+  }, [compactMode, page, pageSizeOption]);
 
 
   const handleHeaderRefresh = useCallback(async () => {
@@ -212,15 +220,138 @@ export function AuthFilesPage() {
     isCurrentLayer ? 240_000 : null
   );
 
-  // Active credentials first, then failing, then disabled; alphabetical within each group.
-  const sorted = useMemo(() => {
-    const statusRank = (file: (typeof files)[number]) =>
-      file.disabled === true ? 2 : hasAuthFileProblem(file) ? 1 : 0;
+  const badgeByName = useMemo(
+    () =>
+      new Map(
+        files.map((file) => [
+          file.name,
+          getAuthFileBadge(file, { runtimeOnly: isRuntimeOnlyAuthFile(file) }),
+        ])
+      ),
+    [files]
+  );
+
+  // Active credentials first, then ones needing attention, then disabled; alphabetical within each.
+  const allSorted = useMemo(() => {
+    const statusRank = (file: (typeof files)[number]) => {
+      const badge = badgeByName.get(file.name);
+      if (file.disabled === true) return 2;
+      return badge && needsAttention(badge) ? 1 : 0;
+    };
     return [...files].sort(
       (a, b) => statusRank(a) - statusRank(b) || a.name.localeCompare(b.name)
     );
-  }, [files]);
+  }, [badgeByName, files]);
 
+  const badgeCounts = useMemo(() => {
+    const counts = new Map<AuthFileBadgeKind, number>();
+    badgeByName.forEach((badge) => counts.set(badge.kind, (counts.get(badge.kind) ?? 0) + 1));
+    return AUTH_FILE_BADGE_ORDER.filter((kind) => counts.has(kind)).map((kind) => ({
+      kind,
+      count: counts.get(kind) ?? 0,
+      tone: [...badgeByName.values()].find((badge) => badge.kind === kind)?.tone ?? 'muted',
+    }));
+  }, [badgeByName]);
+  // A filter whose credentials are all gone falls back to showing everything.
+  const activeBadgeFilter =
+    badgeFilter !== 'all' && badgeCounts.some((entry) => entry.kind === badgeFilter)
+      ? badgeFilter
+      : 'all';
+  const sorted = useMemo(
+    () =>
+      activeBadgeFilter === 'all'
+        ? allSorted
+        : allSorted.filter((file) => badgeByName.get(file.name)?.kind === activeBadgeFilter),
+    [activeBadgeFilter, allSorted, badgeByName]
+  );
+
+  // Bulk enable/disable acts on the filtered list and skips credentials already in that state.
+  const enableAllTargets = useMemo(
+    () =>
+      sorted
+        .filter((file) => !isRuntimeOnlyAuthFile(file) && file.disabled === true)
+        .map((file) => file.name),
+    [sorted]
+  );
+  const disableAllTargets = useMemo(
+    () =>
+      sorted
+        .filter((file) => !isRuntimeOnlyAuthFile(file) && file.disabled !== true)
+        .map((file) => file.name),
+    [sorted]
+  );
+  // Check all tests every listed credential, enabled or not.
+  const checkAllTargets = useMemo(
+    () => sorted.filter((file) => !isRuntimeOnlyAuthFile(file)).map((file) => file.name),
+    [sorted]
+  );
+  useEffect(() => () => testAbortRef.current?.abort(), []);
+
+  const startCheckAll = async (names: string[]) => {
+    const controller = new AbortController();
+    testAbortRef.current = controller;
+    setTestRun({ done: 0, total: names.length });
+    const summary = await runCredentialTests(
+      names,
+      (name, signal) => authFilesApi.testCredential(name, signal),
+      {
+        signal: controller.signal,
+        onUpdate: (name, state) => {
+          setTestResults((prev) => {
+            const next = { ...prev };
+            if (state) next[name] = state;
+            else delete next[name];
+            return next;
+          });
+          if (state?.state === 'ok' || state?.state === 'failed') {
+            setTestRun((prev) => prev && { ...prev, done: prev.done + 1 });
+          }
+        },
+      }
+    );
+    if (testAbortRef.current === controller) testAbortRef.current = null;
+    setTestRun(null);
+    showNotification(
+      t(summary.stopped ? 'auth_files.check_all_stopped' : 'auth_files.check_all_done', {
+        ok: summary.ok,
+        failed: summary.failed,
+      }),
+      summary.failed > 0 ? 'warning' : 'success',
+      6000
+    );
+  };
+
+  const handleCheckAll = () => {
+    if (testRun) {
+      testAbortRef.current?.abort();
+      return;
+    }
+    const names = checkAllTargets;
+    showConfirmation({
+      title: t('auth_files.check_all'),
+      message: t('auth_files.check_all_confirm', { count: names.length }),
+      variant: 'primary',
+      confirmText: t('auth_files.check_all'),
+      onConfirm: () => {
+        void startCheckAll(names);
+      },
+    });
+  };
+
+  const handleEnableAll = () => {
+    void batchSetStatus(enableAllTargets, true);
+  };
+  const handleDisableAll = () => {
+    showConfirmation({
+      title: t('auth_files.disable_all'),
+      message: t('auth_files.disable_all_confirm', { count: disableAllTargets.length }),
+      variant: 'danger',
+      confirmText: t('auth_files.disable_all'),
+      onConfirm: () => batchSetStatus(disableAllTargets, false),
+    });
+  };
+
+  const pageSize = pageSizeOption === 'all' ? Math.max(1, sorted.length) : pageSizeOption;
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const start = (currentPage - 1) * pageSize;
@@ -379,7 +510,7 @@ export function AuthFilesPage() {
   );
 
   const disabledCount = files.filter((file) => file.disabled === true).length;
-  const problemCount = files.filter(hasAuthFileProblem).length;
+  const problemCount = files.filter(fileNeedsAttention).length;
   const summary = [
     { label: t('auth_files.summary_total'), value: files.length, tone: 'neutral' },
     {
@@ -456,6 +587,46 @@ export function AuthFilesPage() {
         )}
 
         <div className={styles.listHeader}>
+          <div className={styles.bulkStatusActions}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleCheckAll}
+              disabled={disableControls || (!testRun && checkAllTargets.length === 0)}
+            >
+              {testRun ? (
+                <>
+                  <LoadingSpinner size={12} />
+                  {t('auth_files.check_all_progress', {
+                    done: testRun.done,
+                    total: testRun.total,
+                  })}
+                  <span className={styles.checkAllStop}>{t('auth_files.check_all_stop')}</span>
+                </>
+              ) : (
+                <>
+                  <IconCheckCircle2 size={15} aria-hidden="true" />
+                  {t('auth_files.check_all')}
+                </>
+              )}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleEnableAll}
+              disabled={disableControls || batchStatusUpdating || enableAllTargets.length === 0}
+            >
+              {t('auth_files.enable_all')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleDisableAll}
+              disabled={disableControls || batchStatusUpdating || disableAllTargets.length === 0}
+            >
+              {t('auth_files.disable_all')}
+            </Button>
+          </div>
           <div className={styles.viewSwitch} role="group" aria-label={t('auth_files.view_switch')}>
             {[
               { compact: false, label: t('auth_files.view_cards'), Icon: IconLayoutGrid },
@@ -479,6 +650,36 @@ export function AuthFilesPage() {
             ))}
           </div>
         </div>
+
+        {badgeCounts.length > 1 && (
+          <div
+            className={styles.badgeFilters}
+            role="group"
+            aria-label={t('auth_files.badge_filter_label')}
+          >
+            {[
+              { kind: 'all' as const, count: files.length, tone: 'neutral' },
+              ...badgeCounts,
+            ].map(({ kind, count, tone }) => (
+              <button
+                key={kind}
+                type="button"
+                className={styles.badgeFilter}
+                aria-pressed={activeBadgeFilter === kind}
+                onClick={() => {
+                  setBadgeFilter(kind);
+                  setPage(1);
+                }}
+              >
+                {kind !== 'all' && (
+                  <span className={styles.badgeFilterDot} data-tone={tone} aria-hidden="true" />
+                )}
+                {kind === 'all' ? t('auth_files.filter_all') : t(`auth_files.badge_${kind}`)}
+                <span className={styles.badgeFilterCount}>{count}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {loading && files.length === 0 ? (
           <div className={styles.hint} role="status">
@@ -513,22 +714,46 @@ export function AuthFilesPage() {
                   onDelete={handleDelete}
                   onToggleStatus={handleStatusToggle}
                   onToggleSelect={toggleSelect}
+                  testResult={testResults[file.name]}
                 />
               </li>
             ))}
           </ul>
         )}
 
-        {sorted.length > pageSize && (
+        {sorted.length > 0 && (
           <div className={styles.pagination}>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage <= 1}
+            <div
+              className={styles.viewSwitch}
+              role="group"
+              aria-label={t('auth_files.page_size_label')}
             >
-              {t('auth_files.pagination_prev')}
-            </Button>
+              {AUTH_FILES_PAGE_SIZE_OPTIONS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={`${styles.viewSwitchButton} ${styles.pageSizeButton}`}
+                  aria-pressed={pageSizeOption === option}
+                  onClick={() => {
+                    if (pageSizeOption === option) return;
+                    setPageSizeOption(option);
+                    setPage(1);
+                  }}
+                >
+                  {option === 'all' ? t('auth_files.page_size_all') : option}
+                </button>
+              ))}
+            </div>
+            {totalPages > 1 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setPage(Math.max(1, currentPage - 1))}
+                disabled={currentPage <= 1}
+              >
+                {t('auth_files.pagination_prev')}
+              </Button>
+            )}
             <div className={styles.pageInfo}>
               {t('auth_files.pagination_info', {
                 current: currentPage,
@@ -536,14 +761,16 @@ export function AuthFilesPage() {
                 count: sorted.length,
               })}
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage >= totalPages}
-            >
-              {t('auth_files.pagination_next')}
-            </Button>
+            {totalPages > 1 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage >= totalPages}
+              >
+                {t('auth_files.pagination_next')}
+              </Button>
+            )}
           </div>
         )}
 

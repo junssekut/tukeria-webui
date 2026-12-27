@@ -2,6 +2,13 @@ export const AUTH_FILES_SORT_MODES = ['default', 'az', 'priority'] as const;
 
 export type AuthFilesSortMode = (typeof AUTH_FILES_SORT_MODES)[number];
 
+export const AUTH_FILES_PAGE_SIZE_OPTIONS = ['all', 5, 10] as const;
+
+export type AuthFilesPageSizeOption = (typeof AUTH_FILES_PAGE_SIZE_OPTIONS)[number];
+
+export const isAuthFilesPageSizeOption = (value: unknown): value is AuthFilesPageSizeOption =>
+  AUTH_FILES_PAGE_SIZE_OPTIONS.some((option) => option === value);
+
 export type AuthFilesUiState = {
   filter?: string;
   problemOnly?: boolean;
@@ -12,6 +19,7 @@ export type AuthFilesUiState = {
   pageSize?: number;
   regularPageSize?: number;
   compactPageSize?: number;
+  pageSizeOption?: AuthFilesPageSizeOption;
   sortMode?: AuthFilesSortMode;
 };
 
