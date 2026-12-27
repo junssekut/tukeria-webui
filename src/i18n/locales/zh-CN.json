@@ -424,8 +424,8 @@
     "check_all_confirm": "Test {{count}} credentials, including disabled ones? Each one refreshes its token, checks its quota, and sends one short chat message, which uses a little quota.",
     "check_all_progress": "Checking {{done}}/{{total}}",
     "check_all_stop": "Stop",
-    "check_all_done": "Check finished: {{ok}} OK, {{failed}} failed",
-    "check_all_stopped": "Check stopped: {{ok}} OK, {{failed}} failed",
+    "check_all_done": "Check finished: {{ok}} OK, {{limited}} limit reached, {{failed}} failed",
+    "check_all_stopped": "Check stopped: {{ok}} OK, {{limited}} limit reached, {{failed}} failed",
     "test_queued": "Queued",
     "test_running": "Testing",
     "test_ok": "Test OK",
@@ -433,7 +433,10 @@
     "test_failed": "Test failed",
     "test_failed_status": "Test failed · {{status}}",
     "test_stage_precheck": "Failed at token or quota check",
-    "test_stage_chat": "Failed at chat request"
+    "test_stage_chat": "Failed at chat request",
+    "test_button": "Test credential",
+    "test_limited": "Limit reached",
+    "test_limited_title": "The token works, but the account has used its monthly requests (402). Tested at {{time}}."
   },
   "antigravity_quota": {
     "title": "Antigravity 额度",

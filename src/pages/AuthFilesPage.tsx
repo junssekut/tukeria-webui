@@ -43,8 +43,6 @@ import { useAuthFilesPrefixProxyEditor } from '@/features/authFiles/hooks/useAut
 import { useAuthFilesStatusBarCache } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import {
   AUTH_FILES_PAGE_SIZE_OPTIONS,
-  isAuthFilesPageSizeOption,
-  readAuthFilesUiState,
   readPersistedAuthFilesCompactMode,
   writeAuthFilesUiState,
   writePersistedAuthFilesCompactMode,
@@ -73,20 +71,13 @@ const BATCH_BAR_HIDDEN_TRANSFORM = 'translateX(-50%) translateY(56px)';
 
 const readInitialUiState = () => {
   const persistedCompactMode = readPersistedAuthFilesCompactMode();
-  const persisted = readAuthFilesUiState();
-  const savedPageSize = persisted?.pageSizeOption;
-  // Every credential on one page unless the user picks 5 or 10.
-  const pageSizeOption: AuthFilesPageSizeOption = isAuthFilesPageSizeOption(savedPageSize)
-    ? savedPageSize
-    : 'all';
   return {
     // Compact rows are the default; the saved choice wins once the user switches.
     compactMode: typeof persistedCompactMode === 'boolean' ? persistedCompactMode : true,
-    page:
-      typeof persisted?.page === 'number' && Number.isFinite(persisted.page)
-        ? Math.max(1, Math.round(persisted.page))
-        : 1,
-    pageSizeOption,
+    // Every visit starts with all credentials on one page. A 5 or 10 picked earlier is
+    // not restored, so the list never looks cut short after a reload.
+    page: 1,
+    pageSizeOption: 'all' as AuthFilesPageSizeOption,
   };
 };
 
@@ -285,7 +276,36 @@ export function AuthFilesPage() {
     () => sorted.filter((file) => !isRuntimeOnlyAuthFile(file)).map((file) => file.name),
     [sorted]
   );
-  useEffect(() => () => testAbortRef.current?.abort(), []);
+  const singleTestControllers = useRef(new Set<AbortController>());
+  useEffect(() => {
+    const singles = singleTestControllers.current;
+    return () => {
+      testAbortRef.current?.abort();
+      singles.forEach((controller) => controller.abort());
+    };
+  }, []);
+
+  const updateTestResult = useCallback((name: string, state: CredentialTestState | null) => {
+    setTestResults((prev) => {
+      const next = { ...prev };
+      if (state) next[name] = state;
+      else delete next[name];
+      return next;
+    });
+  }, []);
+
+  // The row test button: the same full test as Check all, for one credential.
+  const handleTestOne = useCallback(
+    (name: string) => {
+      const controller = new AbortController();
+      singleTestControllers.current.add(controller);
+      void runCredentialTests([name], (n, signal) => authFilesApi.testCredential(n, signal), {
+        signal: controller.signal,
+        onUpdate: updateTestResult,
+      }).finally(() => singleTestControllers.current.delete(controller));
+    },
+    [updateTestResult]
+  );
 
   const startCheckAll = async (names: string[]) => {
     const controller = new AbortController();
@@ -297,13 +317,8 @@ export function AuthFilesPage() {
       {
         signal: controller.signal,
         onUpdate: (name, state) => {
-          setTestResults((prev) => {
-            const next = { ...prev };
-            if (state) next[name] = state;
-            else delete next[name];
-            return next;
-          });
-          if (state?.state === 'ok' || state?.state === 'failed') {
+          updateTestResult(name, state);
+          if (state?.state === 'ok' || state?.state === 'limited' || state?.state === 'failed') {
             setTestRun((prev) => prev && { ...prev, done: prev.done + 1 });
           }
         },
@@ -314,6 +329,7 @@ export function AuthFilesPage() {
     showNotification(
       t(summary.stopped ? 'auth_files.check_all_stopped' : 'auth_files.check_all_done', {
         ok: summary.ok,
+        limited: summary.limited,
         failed: summary.failed,
       }),
       summary.failed > 0 ? 'warning' : 'success',
@@ -715,6 +731,7 @@ export function AuthFilesPage() {
                   onToggleStatus={handleStatusToggle}
                   onToggleSelect={toggleSelect}
                   testResult={testResults[file.name]}
+                  onTest={handleTestOne}
                 />
               </li>
             ))}

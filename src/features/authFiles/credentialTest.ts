@@ -13,16 +13,26 @@ export type CredentialTestState =
   | { state: 'queued' }
   | { state: 'running' }
   | { state: 'ok'; at: number; reply?: string }
+  | { state: 'limited'; at: number; status?: number; message: string; stage?: string }
   | { state: 'failed'; at: number; status?: number; message: string; stage?: string };
 
 export interface CredentialTestSummary {
   ok: number;
+  limited: number;
   failed: number;
   stopped: boolean;
 }
 
 /** How many credentials are tested at the same time. */
 export const CREDENTIAL_TEST_CONCURRENCY = 3;
+
+// Kiro answers 402 with one of these reasons when the account has used up its monthly
+// requests (or its overage cap). The token works; the account is just out of quota, so
+// the test reports "limit reached" instead of a failure.
+const QUOTA_LIMIT_REASONS = /monthly_request_count|overage_request_limit_exceeded|reached the limit for overages/i;
+
+export const isQuotaLimitError = (status: number | undefined, message: string): boolean =>
+  status === 402 && QUOTA_LIMIT_REASONS.test(message);
 
 const describeError = (err: unknown): { status?: number; message: string } => {
   const status = (err as { status?: unknown } | null)?.status;
@@ -46,6 +56,7 @@ export async function runCredentialTests(
   const queue = [...new Set(names)];
   queue.forEach((name) => onUpdate(name, { state: 'queued' }));
   let ok = 0;
+  let limited = 0;
   let failed = 0;
 
   const worker = async () => {
@@ -61,12 +72,16 @@ export async function runCredentialTests(
           ok += 1;
           onUpdate(name, { state: 'ok', at: now(), reply: result.reply });
         } else {
-          failed += 1;
+          const status = result.error?.status || undefined;
+          const message = result.error?.message || 'Test failed';
+          const quotaLimit = isQuotaLimitError(status, message);
+          if (quotaLimit) limited += 1;
+          else failed += 1;
           onUpdate(name, {
-            state: 'failed',
+            state: quotaLimit ? 'limited' : 'failed',
             at: now(),
-            status: result.error?.status || undefined,
-            message: result.error?.message || 'Test failed',
+            status,
+            message,
             stage: result.error?.stage,
           });
         }
@@ -83,5 +98,5 @@ export async function runCredentialTests(
 
   const workers = Math.max(1, Math.min(concurrency, queue.length));
   await Promise.all(Array.from({ length: workers }, worker));
-  return { ok, failed, stopped: signal.aborted };
+  return { ok, limited, failed, stopped: signal.aborted };
 }

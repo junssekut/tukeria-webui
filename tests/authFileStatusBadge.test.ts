@@ -20,6 +20,11 @@ describe('auth file status badge', () => {
     expect(kind({ status: 'error', status_message: 'transient upstream error' })).toBe('failing');
     expect(kind({ unavailable: true })).toBe('cooling_down');
     expect(kind({}, true)).toBe('virtual');
+    // Enabling updates disabled:false at once; the stale status must not keep it disabled.
+    expect(kind({ disabled: false, status: 'disabled' })).toBe('enabled');
+    expect(
+      kind({ disabled: false, status: 'disabled', status_message: 'disabled via management API' })
+    ).toBe('enabled');
   });
 
   test('quota states use the proxy messages, even when the credential is disabled', () => {

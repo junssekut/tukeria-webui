@@ -4,6 +4,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
+  IconActivity,
   IconAlertTriangle,
   IconCheck,
   IconDownload,
@@ -62,6 +63,7 @@ export type AuthFileCardProps = {
   onToggleStatus: (file: AuthFileItem, enabled: boolean) => void;
   onToggleSelect: (name: string) => void;
   testResult?: CredentialTestState;
+  onTest?: (name: string) => void;
 };
 
 const resolveQuotaType = (file: AuthFileItem): QuotaProviderType | null => {
@@ -89,6 +91,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
     onToggleStatus,
     onToggleSelect,
     testResult,
+    onTest,
   } = props;
 
   const recentBuckets = normalizeRecentRequestBuckets(file.recent_requests ?? file.recentRequests);
@@ -144,6 +147,19 @@ export function AuthFileCard(props: AuthFileCardProps) {
     warning: styles.stateBadgeWarning,
     danger: styles.stateBadgeError,
   }[badge.tone];
+  // Enabled/Disabled is its own badge and follows the toggle. The second badge names a
+  // condition (monthly limit, suspended, ...) and is hidden when there is nothing to add.
+  const isDisabled = file.disabled === true;
+  const statusPill = isRuntimeOnly ? null : (
+    <span
+      className={`${styles.stateBadge} ${isDisabled ? styles.stateBadgeDisabled : styles.stateBadgeActive}`}
+    >
+      {t(isDisabled ? 'auth_files.badge_disabled' : 'auth_files.badge_enabled')}
+    </span>
+  );
+  const showConditionBadge =
+    isRuntimeOnly || (badge.kind !== 'enabled' && badge.kind !== 'disabled');
+  const testBusy = testResult?.state === 'queued' || testResult?.state === 'running';
   const showMessage = needsAttention(badge) && Boolean(badge.detail);
   const showOverage = !isRuntimeOnly && isOverageEnabled(file);
   const testChip = (() => {
@@ -165,6 +181,17 @@ export function AuthFileCard(props: AuthFileCardProps) {
         >
           <IconCheck size={12} aria-hidden="true" />
           {t('auth_files.test_ok')}
+        </span>
+      );
+    }
+    if (testResult.state === 'limited') {
+      return (
+        <span
+          className={`${styles.testChip} ${styles.testChipLimited}`}
+          title={`${t('auth_files.test_limited_title', { time })}\n${testResult.message}`}
+        >
+          <IconAlertTriangle size={12} aria-hidden="true" />
+          {t('auth_files.test_limited')}
         </span>
       );
     }
@@ -231,9 +258,12 @@ export function AuthFileCard(props: AuthFileCardProps) {
           )}
         </div>
         <span className={styles.badgeGroup}>
-          <span className={`${styles.stateBadge} ${stateBadgeClass}`} title={badgeTitle}>
-            {badgeLabel}
-          </span>
+          {statusPill}
+          {showConditionBadge && (
+            <span className={`${styles.stateBadge} ${stateBadgeClass}`} title={badgeTitle}>
+              {badgeLabel}
+            </span>
+          )}
           {testChip}
           {showOverage && (
             <span className={styles.overageTag} title={t('auth_files.badge_overage_hint')}>
@@ -251,6 +281,19 @@ export function AuthFileCard(props: AuthFileCardProps) {
           </span>
         </span>
         <div className={styles.compactActions}>
+          {!isRuntimeOnly && onTest && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onTest(file.name)}
+              className={styles.iconButton}
+              title={t('auth_files.test_button')}
+              aria-label={t('auth_files.test_button')}
+              disabled={disableControls || testBusy}
+            >
+              {testBusy ? <LoadingSpinner size={14} /> : <IconActivity size={16} />}
+            </Button>
+          )}
           {showModelsButton && (
             <Button
               variant="ghost"
@@ -358,9 +401,12 @@ export function AuthFileCard(props: AuthFileCardProps) {
             </span>
           )}
           <span className={styles.badgeGroup}>
-            <span className={`${styles.stateBadge} ${stateBadgeClass}`} title={badgeTitle}>
-              {badgeLabel}
-            </span>
+            {statusPill}
+            {showConditionBadge && (
+              <span className={`${styles.stateBadge} ${stateBadgeClass}`} title={badgeTitle}>
+                {badgeLabel}
+              </span>
+            )}
             {testChip}
             {showOverage && (
               <span className={styles.overageTag} title={t('auth_files.badge_overage_hint')}>
@@ -420,6 +466,19 @@ export function AuthFileCard(props: AuthFileCardProps) {
 
       <footer className={styles.cardFooter}>
         <div className={styles.cardFooterActions}>
+          {!isRuntimeOnly && onTest && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onTest(file.name)}
+              className={styles.iconButton}
+              title={t('auth_files.test_button')}
+              aria-label={t('auth_files.test_button')}
+              disabled={disableControls || testBusy}
+            >
+              {testBusy ? <LoadingSpinner size={14} /> : <IconActivity size={16} />}
+            </Button>
+          )}
           {showModelsButton && (
             <Button
               variant="ghost"

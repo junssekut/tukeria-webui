@@ -116,9 +116,17 @@ export function getAuthFileBadge(
     return badge('low_quota', 'warning');
   }
 
-  if (file.disabled === true || status === 'disabled') return badge('disabled', 'muted');
+  // The toggle updates `disabled` right away; `status` catches up on the next reload.
+  if (file.disabled === true || (file.disabled !== false && status === 'disabled')) {
+    return badge('disabled', 'muted');
+  }
   if (status === 'refreshing' || status === 'pending') return badge('refreshing', 'info');
-  if (message && !HEALTHY_MESSAGES.has(lower)) return badge('failing', 'danger');
+  // "disabled via management API" is the manual-disable note. The proxy clears it on
+  // enable, but the toggle updates first, so an enabled credential can still carry it.
+  const staleDisableNote = lower.startsWith('disabled via management');
+  if (message && !staleDisableNote && !HEALTHY_MESSAGES.has(lower)) {
+    return badge('failing', 'danger');
+  }
   if (file.unavailable === true) return badge('cooling_down', 'warning', true);
 
   const remainingPercent = toPercent(file['quota_usage_remaining_percent']);

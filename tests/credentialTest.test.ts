@@ -54,6 +54,25 @@ describe('check all credentials', () => {
     );
   });
 
+  test('a 402 monthly limit is "limit reached", not a failure', async () => {
+    const states = new Map<string, CredentialTestState | null>();
+    const summary = await runCredentialTests(
+      ['monthly.json', 'paid.json'],
+      async (name) =>
+        name === 'monthly.json'
+          ? {
+              ok: false,
+              error: { status: 402, message: '{"reason":"MONTHLY_REQUEST_COUNT"}', stage: 'chat' },
+            }
+          : { ok: false, error: { status: 402, message: 'payment_required', stage: 'chat' } },
+      { signal: new AbortController().signal, onUpdate: (n, s) => states.set(n, s), now: () => 1 }
+    );
+    expect(summary.limited).toBe(1);
+    expect(summary.failed).toBe(1);
+    expect(states.get('monthly.json')?.state).toBe('limited');
+    expect(states.get('paid.json')?.state).toBe('failed');
+  });
+
   test('runs at most the concurrency limit at once', async () => {
     let running = 0;
     let peak = 0;
